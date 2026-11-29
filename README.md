@@ -1,44 +1,36 @@
-# AERUNO Native Android App
+# AERUNO Native Android — development workspace
 
-> **New here?** Read [`START_HERE.md`](START_HERE.md) first.
+> Start with [`START_HERE.md`](START_HERE.md). It identifies the current task, authoritative handoff documents and project boundaries.
 
-**Architecture selected by the owner (2026-11-23): Path A — Kotlin + Jetpack Compose, native Android.** This repository is the current native development workspace. The app currently present here is still a prototype; it is not the completed product.
+**Architecture:** Path A — native Kotlin + Jetpack Compose, selected by the owner on 23 November 2026.  
+**Product objective:** build a complete native alternative to the currently working legacy AERUNO app.  
+**Current code status:** native prototype / foundation work, not a feature-complete replacement.
 
-The HTML/CSS/JavaScript files created during design are visual and interaction specifications. They are **not automatically converted into Kotlin**. Each owner-approved screen will be deliberately recreated in Jetpack Compose and connected to native application state, Kotlin domain logic, persistence and Android services.
+The legacy app remains in its separate repository as the working functional reference and must not be modified from this repository. The native app is being developed separately. Do not claim feature parity, user-data migration or cutover until their own implementation and verification gates pass.
 
-The legacy AERUNO application remains in its separate repository. Its frozen copy in `AERUNO_HANDOFF/legacy-reference/` is a read-only source of existing functionality, business rules, data formats and Android integration behaviour. Do not modify it from this repository.
+## Current design checkpoint
 
-## Current phase
+G01 Plan Task 1 (canonical day model and progress metrics) and Task 2 (Weekly Rhythm, week navigation, canonical state visuals, selection decoupling and progress synchronization) are approved at the HTML prototype level. The latest file is [`design/plan-screen/aeruno_g01_v06_1c_2_2_e_final_qa.html`](design/plan-screen/aeruno_g01_v06_1c_2_2_e_final_qa.html). Task 3 — Full Plan Calendar — is next and has not started.
 
-G01 Plan experience design is in progress. Manage Plan V05.2.1 is the current design baseline. The next design task is the Day Actions sheet, followed by Full Plan Calendar and an end-to-end Plan review. See [`AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md`](AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md) and [`AERUNO_HANDOFF/IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md`](AERUNO_HANDOFF/IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md).
+See [`AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md`](AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md) for current product status and [`design/plan-screen/G01_V06.1C_TASK_1_2_APPROVED_STATUS_2026-11-29.md`](design/plan-screen/G01_V06.1C_TASK_1_2_APPROVED_STATUS_2026-11-29.md) for implementation and QA evidence.
 
-## Important project documents
+## Build the current native prototype
 
-- [`START_HERE.md`](START_HERE.md) — current project status and required reading.
-- [`AERUNO_HANDOFF/OWNER_ARCHITECTURE_DECISION_2026-11-23.md`](AERUNO_HANDOFF/OWNER_ARCHITECTURE_DECISION_2026-11-23.md) — Path A owner decision.
-- [`AERUNO_HANDOFF/IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md`](AERUNO_HANDOFF/IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md) — complete design-to-native implementation route.
-- [`AERUNO_HANDOFF/ROADMAP.md`](AERUNO_HANDOFF/ROADMAP.md) — phased roadmap.
-- [`AGENTS.md`](AGENTS.md) — repository rules and delivery protocol.
-- [`docs/DESIGN_TOKENS.md`](docs/DESIGN_TOKENS.md) — existing native design tokens.
-- [`AERUNO_HANDOFF/FEATURE_INVENTORY.md`](AERUNO_HANDOFF/FEATURE_INVENTORY.md) — legacy functionality inventory.
+GitHub Actions builds the debug APK through the **Build debug APK** workflow. A green run proves compilation, not that every feature works or that the UI has been tested on a device.
 
-## Build and install the current prototype
-
-GitHub builds the debug APK through the **Build debug APK** workflow. A green run means the Android project compiled; it does not prove that all app features work or that the interface has been tested on a device.
-
-1. Open the repository's **Actions** tab.
-2. Open the newest **Build debug APK** run and confirm it succeeded.
+1. Open the repository **Actions** tab.
+2. Open the newest **Build debug APK** run and confirm success.
 3. Download the `aeruno-native-debug-apk` artifact.
-4. Extract it and install the APK.
-5. A fresh debug signing key may mean the previous prototype must be uninstalled before installing a new build. The prototype has no production data.
+4. Extract and install the APK.
+5. A fresh debug signing key may require uninstalling the previous prototype first. The current prototype has no production data.
 
 ## Delivering repository updates
 
-The `Apply update` workflow expects one file named **`update.zip`** uploaded to the repository root. ZIP entries must be paths relative to the repository root (for example, `AERUNO_HANDOFF/ROADMAP.md`), with no enclosing project folder. The workflow extracts and commits those files, removes `update.zip`, and attempts to start the debug APK build. Files under `.github/` are skipped and must be added manually.
+The **Apply update** workflow expects one file named `update.zip` uploaded to the repository root. ZIP entries must be paths relative to the repository root, with no enclosing project folder. The workflow extracts and commits those files, removes `update.zip`, and attempts to start the debug APK build. Files under `.github/` are skipped and must be added manually.
 
-## Current identity and data boundaries
+## Identity and data boundaries
 
 - Temporary prototype package ID: `com.aeruno.nativeprototype`.
-- Final production package ID and signing: not decided.
+- Final production package ID, signing and distribution: not decided.
 - Legacy package ID, signing, `aryaApp2` storage key/schema, backup format and native services: frozen; do not change without explicit owner approval.
-- No production user data or credentials belong in this public repository.
+- A deliberate, validated export/import strategy is required before migrating legacy data. No production user data or credentials belong in this public repository.

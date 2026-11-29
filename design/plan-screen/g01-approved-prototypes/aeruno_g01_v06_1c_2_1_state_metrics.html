@@ -1,0 +1,3300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AERUNO — G01 V06.1C.2.1 | Canonical Day Model &amp; Derived Progress Metrics</title>
+
+  <!-- Preview-only font loading (Native Android Path A app uses bundled Big Shoulders Display Black, Instrument Serif Italic & Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* =========================================================================
+       1. AERUNO LOCKED COLOUR PALETTE & DESIGN TOKENS (OLD MONEY × LIQUID GLASS)
+       Preserved unchanged from G01 V06 / V06.1A.1.
+       ========================================================================= */
+    :root {
+      --ivory: #F3EFE4;
+      --forest: #1F3B30;
+      --terracotta: #C97855;
+      --surface: #FFFEFA;
+      --surface-alt: #E7E2D6;
+      --sage: #DCE5D7;
+      --text: #202A23;
+      --muted: #646E65;
+
+      --hairline: rgba(31, 59, 48, 0.14);
+      --hairline-strong: rgba(31, 59, 48, 0.30);
+      --hairline-light: rgba(243, 239, 228, 0.22);
+      --shadow-card: 0 18px 36px -24px rgba(31, 59, 48, 0.22), 0 2px 8px -2px rgba(31, 59, 48, 0.05);
+      --shadow-session: 0 22px 42px -26px rgba(31, 59, 48, 0.44);
+      --shadow-sheet: 0 -22px 58px -16px rgba(31, 59, 48, 0.32), inset 0 1px 0 rgba(255, 254, 250, 0.94);
+      --shadow-glass:
+        0 16px 36px -14px rgba(31, 59, 48, 0.24),
+        0 2px 10px -4px rgba(31, 59, 48, 0.08),
+        inset 0 1px 0 rgba(255, 254, 250, 0.92);
+
+      --radius-surface: 26px;
+      --radius-sheet: 28px;
+      --radius-group: 20px;
+      --radius-row: 16px;
+      --radius-pill: 9999px;
+
+      --gutter: 20px;
+      --nav-height: 70px;
+      --nav-bottom: 16px;
+      --blur-field-h: 82px;
+      --blur-progress: 0;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--ivory);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 0;
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--forest);
+      outline-offset: 2px;
+    }
+
+    .session-card button:focus-visible,
+    .day-hero-strength button:focus-visible,
+    .nav-tab.is-active:focus-visible,
+    .btn-commit:focus-visible {
+      outline-color: var(--ivory);
+    }
+
+    /* =========================================================================
+       2. TYPOGRAPHY & SELECTIVE VARIANT C (×1.14 VERTICAL SCALE)
+       ========================================================================= */
+    .font-display {
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 0.86;
+      letter-spacing: -0.01em;
+    }
+
+    .variant-c {
+      display: inline-block;
+      transform: scaleY(1.14);
+      transform-origin: left bottom;
+    }
+
+    .font-serif-accent {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .terra-bar-v { display: inline-block; width: 3px; height: 11px; background-color: var(--terracotta); border-radius: 1px; flex-shrink: 0; }
+    .terra-dash-h { display: block; width: 30px; height: 3.5px; background-color: var(--terracotta); border-radius: 1.5px; }
+
+    /* =========================================================================
+       3. PRESERVED V03 MAIN PLAN SCREEN (UNDERLYING LAYER)
+       ========================================================================= */
+    .aeruno-viewport { width: 100%; min-height: 100vh; background-color: var(--ivory); position: relative; overflow-x: hidden; }
+    .aeruno-scroller { width: 100%; min-height: 100%; position: relative; overflow-x: hidden; transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); transform-origin: center top; }
+    .is-sheet-open .aeruno-scroller { transform: scale(0.98); }
+    .screen-content { position: relative; padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(var(--nav-height) + var(--nav-bottom) + env(safe-area-inset-bottom, 0px) + 34px); }
+
+    .progressive-blur-field { position: fixed; top: 0; left: 0; right: 0; height: calc(var(--blur-field-h) + env(safe-area-inset-top, 0px)); pointer-events: none; z-index: 35; opacity: var(--blur-progress); overflow: hidden; }
+    .pblur-layer { position: absolute; inset: 0; pointer-events: none; background: transparent; }
+    .pblur-1 { backdrop-filter: blur(1.2px); -webkit-backdrop-filter: blur(1.2px); mask-image: linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, 0.45) 80%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, 0.45) 80%, transparent 100%); }
+    .pblur-2 { backdrop-filter: blur(2.6px); -webkit-backdrop-filter: blur(2.6px); mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, 0.35) 68%, transparent 86%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, 0.35) 68%, transparent 86%); }
+    .pblur-3 { backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); mask-image: linear-gradient(to bottom, #000 0%, #000 32%, rgba(0, 0, 0, 0.3) 54%, transparent 72%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 32%, rgba(0, 0, 0, 0.3) 54%, transparent 72%); }
+    .pblur-4 { backdrop-filter: blur(8.5px); -webkit-backdrop-filter: blur(8.5px); mask-image: linear-gradient(to bottom, #000 0%, #000 22%, rgba(0, 0, 0, 0.25) 42%, transparent 58%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 22%, rgba(0, 0, 0, 0.25) 42%, transparent 58%); }
+    .pblur-5 { backdrop-filter: blur(13px); -webkit-backdrop-filter: blur(13px); mask-image: linear-gradient(to bottom, #000 0%, #000 13%, rgba(0, 0, 0, 0.2) 30%, transparent 44%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 13%, rgba(0, 0, 0, 0.2) 30%, transparent 44%); }
+    .pblur-6 { backdrop-filter: blur(19px) saturate(112%); -webkit-backdrop-filter: blur(19px) saturate(112%); mask-image: linear-gradient(to bottom, #000 0%, #000 8%, rgba(0, 0, 0, 0.18) 20%, transparent 32%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 8%, rgba(0, 0, 0, 0.18) 20%, transparent 32%); }
+    .pblur-atmosphere { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(243, 239, 228, 0.42) 0%, rgba(243, 239, 228, 0.22) 28%, rgba(243, 239, 228, 0.07) 62%, rgba(243, 239, 228, 0) 100%); }
+
+    .masthead { display: flex; align-items: center; gap: 12px; padding: 14px var(--gutter) 4px; min-height: 48px; position: relative; z-index: 25; }
+    .brand-lockup { display: flex; flex-direction: column; flex-shrink: 0; }
+    .brand-name { font-size: 10.5px; font-weight: 700; letter-spacing: 0.24em; color: var(--text); line-height: 1.2; }
+    .brand-sub { font-size: 7.5px; font-weight: 500; letter-spacing: 0.22em; color: var(--muted); margin-top: 1px; text-transform: uppercase; }
+    .masthead-rule { flex: 1; height: 1px; background-color: var(--hairline-strong); min-width: 16px; }
+    .manage-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; min-width: 44px; padding: 0 8px 0 12px; border-radius: var(--radius-pill); color: var(--text); font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+
+    .hero-composition { position: relative; padding: 18px var(--gutter) 0; }
+    .hero-contours-svg { position: absolute; top: 0; left: 0; width: 100%; height: 240px; pointer-events: none; z-index: 1; }
+    .depth-b-numeral-svg { position: absolute; top: 4px; right: -12px; width: 252px; height: 320px; pointer-events: none; z-index: 2; overflow: visible; }
+    .depth-c-route-svg { position: absolute; top: 8px; right: 0; width: 230px; height: 174px; pointer-events: none; z-index: 4; overflow: visible; }
+    .identity-block { position: relative; z-index: 5; max-width: 60%; padding-top: 2px; padding-bottom: 22px; }
+    .identity-kicker { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+    .identity-kicker-text { font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text); }
+    .plan-title { margin: 0; font-size: 78px; color: var(--forest); line-height: 0.84; padding-top: 9px; }
+    .programme-name { margin: 6px 0 0; font-size: 29px; line-height: 1.08; color: var(--forest); letter-spacing: -0.01em; }
+    .programme-dash { margin-top: 10px; }
+
+    .progress-card { position: relative; z-index: 6; background-color: var(--surface); border-radius: 26px; box-shadow: var(--shadow-card); border: 1px solid rgba(31, 59, 48, 0.06); padding: 18px 20px; }
+    .progress-row-1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+    .progress-week-label { font-size: 12px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--forest); }
+    .progress-date-wrap { display: inline-flex; align-items: center; gap: 9px; }
+    .progress-date-range { font-size: 10.5px; font-weight: 500; letter-spacing: 0.10em; text-transform: uppercase; color: var(--muted); }
+    .signature-dot { width: 8.5px; height: 8.5px; border-radius: 50%; background-color: var(--terracotta); flex-shrink: 0; }
+    .progress-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; margin-bottom: 15px; }
+    .metric-col { display: flex; flex-direction: column; padding-right: 8px; }
+    .metric-col + .metric-col { border-left: 1px solid var(--hairline); padding-left: 13px; }
+    .metric-col:last-child { padding-right: 0; }
+    .metric-value { font-size: 42px; color: var(--forest); line-height: 0.86; padding-top: 4px; }
+    .metric-label { font-size: 8.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-top: 6px; line-height: 1.2; white-space: nowrap; }
+    .week-segments { display: grid; gap: 7px; }
+    .week-pill { min-height: 26px; border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .week-pill.done { background-color: var(--terracotta); color: var(--surface); }
+    .week-pill.current { background-color: var(--forest); color: var(--ivory); }
+    .week-pill.upcoming { background-color: var(--sage); color: var(--text); }
+    .week-pill-dot { width: 4.5px; height: 4.5px; border-radius: 50%; background-color: var(--terracotta); flex-shrink: 0; }
+
+    .rhythm-section { padding: 26px var(--gutter) 0; position: relative; z-index: 10; }
+    .rhythm-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .rhythm-title-wrap { display: flex; align-items: center; gap: 7px; }
+    .rhythm-heading { margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text); }
+    .rhythm-derived-meta { font-size: 9.5px; font-weight: 500; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+    .rhythm-canvas { position: relative; }
+    .rhythm-route-svg { position: absolute; top: 8px; left: 0; width: 100%; height: 64px; pointer-events: none; z-index: 2; overflow: visible; }
+    .rhythm-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: relative; z-index: 3; }
+    .day-col { display: flex; flex-direction: column; align-items: center; padding: 8px 1px 9px; border-radius: 17px; position: relative; min-width: 0; min-height: 44px; }
+    .day-col.is-selected { background-color: var(--surface); box-shadow: 0 12px 24px -14px rgba(31, 59, 48, 0.28), 0 0 0 1px rgba(31, 59, 48, 0.14); }
+    .day-elevation-stage { position: relative; width: 100%; height: 64px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; }
+    .day-bar { width: 24px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .day-bar.done { background-color: var(--forest); color: var(--ivory); }
+    .day-bar.today { background-color: var(--terracotta); color: var(--surface); }
+    .day-bar.upcoming { background-color: var(--ivory); border: 1.5px solid var(--forest); color: var(--forest); }
+    .day-col.is-selected .day-bar.upcoming { background-color: var(--surface); }
+    .day-bar.rest { width: 24px; height: 8px !important; border-radius: var(--radius-pill); background-color: var(--sage); margin-bottom: 1px; }
+    .day-node { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 7.5px; height: 7.5px; border-radius: 50%; z-index: 4; }
+    .day-node.done { background-color: var(--forest); box-shadow: 0 0 0 2px var(--ivory); }
+    .day-node.today { width: 9.5px; height: 9.5px; background-color: var(--terracotta); box-shadow: 0 0 0 2.5px var(--ivory), 0 0 0 4.2px var(--terracotta); }
+    .day-node.upcoming { background-color: var(--ivory); border: 1.6px solid var(--forest); }
+    .day-node.rest { width: 6.5px; height: 6.5px; background-color: var(--sage); border: 1.5px solid var(--muted); }
+    .day-dow { font-size: 8.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 6px; line-height: 1; }
+    .day-col.is-today .day-dow, .day-col.is-selected .day-dow { color: var(--text); font-weight: 700; }
+    .day-num { font-size: 21px; color: var(--text); margin-top: 3px; line-height: 0.9; }
+    .day-col.is-rest .day-num { color: var(--muted); }
+    .day-cat { font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--forest); margin-top: 4px; line-height: 1; }
+    .day-col.is-rest .day-cat { color: var(--muted); font-weight: 600; }
+    .day-state-underline { margin-top: 5px; width: 14px; height: 2.5px; border-radius: var(--radius-pill); background-color: transparent; }
+    .day-col.is-today .day-state-underline { background-color: var(--terracotta); }
+    .day-col.is-selected:not(.is-today) .day-state-underline { background-color: var(--forest); width: 10px; opacity: 0.55; }
+
+    .session-section { padding: 22px var(--gutter) 0; position: relative; z-index: 10; }
+    .session-card { background-color: var(--forest); color: var(--ivory); border-radius: 26px; padding: 20px 20px 20px; position: relative; overflow: hidden; box-shadow: var(--shadow-session); }
+    .session-contours-svg { position: absolute; top: 0; right: 0; width: 56%; height: 100%; pointer-events: none; z-index: 1; }
+    .session-inner { position: relative; z-index: 2; }
+    .session-row-1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .session-date-kicker { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .session-date-text { font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ivory); opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .session-top-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .session-status-pill { padding: 4px 9px; border-radius: var(--radius-pill); font-size: 8.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; background-color: rgba(243, 239, 228, 0.14); border: 1px solid rgba(243, 239, 228, 0.26); color: var(--ivory); }
+    .session-more-btn { width: 44px; height: 44px; margin: -10px -8px -10px 0; border-radius: 50%; color: var(--ivory); display: inline-flex; align-items: center; justify-content: center; transition: background-color 140ms ease; }
+    .session-more-btn:hover { background-color: rgba(243, 239, 228, 0.12); }
+    .session-title { margin: 0; font-size: 56px; color: var(--ivory); line-height: 0.86; padding-top: 7px; padding-bottom: 3px; }
+    .session-row-3 { display: flex; align-items: center; gap: 10px; margin-top: 11px; }
+    .category-pill { padding: 3.5px 9px; border-radius: var(--radius-pill); font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; background-color: var(--sage); color: var(--forest); flex-shrink: 0; }
+    .session-facts-rule { width: 20px; height: 1px; background-color: var(--hairline-light); flex-shrink: 0; }
+    .session-facts-text { font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ivory); opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .session-summary { margin: 12px 0 18px; font-size: 12.5px; line-height: 1.48; color: rgba(243, 239, 228, 0.86); max-width: 94%; }
+    .session-cta-btn { width: 100%; min-height: 54px; border-radius: var(--radius-pill); background-color: var(--ivory); color: var(--forest); padding: 6px 6px 6px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.38); }
+    .session-cta-label { flex: 1; text-align: center; padding-left: 16px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--forest); }
+    .session-cta-arrow { width: 42px; height: 42px; border-radius: 50%; background-color: var(--terracotta); color: var(--surface); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .floating-nav-dock { position: fixed; left: 0; right: 0; bottom: max(var(--nav-bottom), env(safe-area-inset-bottom, 0px)); padding: 0 var(--gutter); z-index: 40; pointer-events: none; }
+    .liquid-glass-nav { pointer-events: auto; width: 100%; max-width: 372px; min-height: var(--nav-height); margin: 0 auto; padding: 6px; border-radius: var(--radius-pill); background: rgba(255, 254, 250, 0.78); backdrop-filter: blur(20px) saturate(135%); -webkit-backdrop-filter: blur(20px) saturate(135%); border: 1px solid rgba(31, 59, 48, 0.11); box-shadow: var(--shadow-glass); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; gap: 2px; }
+    .nav-tab { min-height: 54px; border-radius: var(--radius-pill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); }
+    .nav-tab.is-active { background-color: var(--forest); color: var(--ivory); box-shadow: 0 6px 14px -8px rgba(31, 59, 48, 0.56); }
+    .nav-tab-label { font-size: 10px; font-weight: 500; line-height: 1; }
+    .nav-tab.is-active .nav-tab-label { font-weight: 600; }
+
+    /* =========================================================================
+       4. DAY ACTIONS BOTTOM SHEET (OLD MONEY × LIQUID GLASS)
+       ========================================================================= */
+    .sheet-scrim { position: fixed; inset: 0; z-index: 55; background-color: rgba(31, 59, 48, 0.36); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity 220ms ease; }
+    .is-sheet-open .sheet-scrim { opacity: 1; pointer-events: auto; }
+
+    .mobile-qa-pill { position: fixed; top: max(12px, env(safe-area-inset-top, 0px)); right: 16px; z-index: 65; min-height: 32px; padding: 0 11px; border-radius: var(--radius-pill); background-color: rgba(32, 42, 35, 0.78); border: 1px dashed rgba(243, 239, 228, 0.45); color: var(--ivory); font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 6px; opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+    .is-sheet-open .mobile-qa-pill { opacity: 1; pointer-events: auto; }
+    .mobile-qa-drawer { position: fixed; top: calc(max(12px, env(safe-area-inset-top, 0px)) + 40px); right: 16px; left: 16px; z-index: 75; background-color: var(--text); color: var(--ivory); border-radius: 18px; padding: 12px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4); display: flex; flex-direction: column; gap: 8px; }
+    .mobile-qa-head { display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sage); }
+    .mobile-qa-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .mobile-qa-chip { min-height: 36px; padding: 6px 9px; border-radius: 10px; background-color: rgba(243, 239, 228, 0.10); color: var(--ivory); font-size: 10.5px; font-weight: 600; text-align: left; }
+    .mobile-qa-chip.is-active { background-color: var(--terracotta); color: var(--surface); }
+    .mobile-qa-reset { min-height: 36px; padding: 6px 10px; border-radius: 10px; background-color: rgba(201, 120, 85, 0.22); border: 1px solid rgba(201, 120, 85, 0.55); color: var(--ivory); font-size: 10px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; text-align: center; }
+
+    .day-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 89vh; max-height: 89dvh; display: flex; flex-direction: column; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: rgba(243, 239, 228, 0.96); backdrop-filter: blur(26px) saturate(124%); -webkit-backdrop-filter: blur(26px) saturate(124%); border-top: 1px solid rgba(255, 254, 250, 0.90); box-shadow: var(--shadow-sheet); transform: translateY(104%); pointer-events: none; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); overflow: hidden; }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .day-sheet { background: var(--ivory); } .sheet-scrim { background-color: rgba(31, 59, 48, 0.54); } }
+    .is-sheet-open .day-sheet { transform: translateY(0); pointer-events: auto; }
+
+    .sheet-header { position: relative; z-index: 6; flex-shrink: 0; padding: 10px var(--gutter) 12px; border-bottom: 1px solid rgba(31, 59, 48, 0.08); background: rgba(243, 239, 228, 0.95); }
+    .sheet-grabber { width: 36px; height: 4px; border-radius: var(--radius-pill); background-color: rgba(31, 59, 48, 0.20); margin: 0 auto 10px; }
+    .sheet-header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .sheet-header-row[hidden] { display: none !important; }
+    .sheet-title-group { min-width: 0; flex: 1; }
+    .sheet-title-line { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
+    .sheet-title { margin: 0; font-size: 32px; color: var(--forest); line-height: 0.9; }
+    .sheet-subtitle-serif { font-size: 18px; color: var(--muted); line-height: 1; }
+    .sheet-back-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 10px 0 2px; margin: -8px 0 -2px -4px; border-radius: var(--radius-pill); font-size: 10px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--forest); }
+    .sheet-back-btn:hover { background-color: rgba(31, 59, 48, 0.06); }
+    .sheet-close-btn { width: 44px; height: 44px; border-radius: 50%; background-color: var(--surface); border: 1px solid rgba(31, 59, 48, 0.12); color: var(--forest); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background-color 140ms ease, transform 130ms ease; }
+    .sheet-close-btn:hover { background-color: var(--surface-alt); }
+    .sheet-close-btn:active { transform: scale(0.94); }
+
+    .subview-context-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px var(--gutter); background-color: var(--surface-alt); border-bottom: 1px solid rgba(31, 59, 48, 0.08); font-size: 10px; font-weight: 600; letter-spacing: 0.10em; text-transform: uppercase; color: var(--forest); flex-shrink: 0; }
+    .subview-context-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .subview-context-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subview-context-pill { padding: 2.5px 8px; border-radius: var(--radius-pill); background-color: var(--surface); color: var(--forest); font-size: 8.5px; font-weight: 700; letter-spacing: 0.10em; flex-shrink: 0; }
+
+    .sheet-body { position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px var(--gutter) calc(38px + env(safe-area-inset-bottom, 0px)); }
+    .sheet-body::-webkit-scrollbar { width: 0; height: 0; }
+    .sheet-footer { flex-shrink: 0; padding: 12px var(--gutter) calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(243, 239, 228, 0.96); border-top: 1px solid var(--hairline); display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+    .sheet-view { display: flex; flex-direction: column; gap: 18px; }
+    .sheet-view.animate-in { animation: viewFade 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes viewFade { from { opacity: 0.6; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* =========================================================================
+       5. ADAPTIVE SELECTED-DAY HEROES (STRENGTH / RUNNING / REST)
+       ========================================================================= */
+    .day-hero-strength { position: relative; background-color: var(--forest); color: var(--ivory); border-radius: var(--radius-surface); padding: 18px 18px 16px; overflow: hidden; box-shadow: var(--shadow-session); }
+    .day-hero-depth-b { position: absolute; top: -10px; right: -8px; width: 146px; height: 170px; pointer-events: none; z-index: 1; }
+    .day-hero-contours { position: absolute; top: 0; right: 0; width: 58%; height: 100%; pointer-events: none; z-index: 1; }
+    .day-hero-inner { position: relative; z-index: 2; }
+    .hero-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .hero-kicker { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .hero-kicker-text { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(243, 239, 228, 0.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3.5px 9px; border-radius: var(--radius-pill); font-size: 8.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; flex-shrink: 0; background-color: rgba(243, 239, 228, 0.14); border: 1px solid rgba(243, 239, 228, 0.28); color: var(--ivory); }
+    .hero-status-pill.is-complete { background-color: var(--sage); border-color: var(--sage); color: var(--forest); }
+    .hero-status-pill.is-closed { background-color: var(--surface-alt); border-color: var(--surface-alt); color: var(--text); }
+    .hero-status-pill.is-live { background-color: var(--terracotta); border-color: var(--terracotta); color: var(--surface); }
+    .hero-status-dot { width: 5.5px; height: 5.5px; border-radius: 50%; background-color: var(--terracotta); }
+    .hero-status-pill.is-live .hero-status-dot { background-color: var(--surface); }
+    .day-hero-title { margin: 0; font-size: 48px; color: var(--ivory); line-height: 0.90; padding-top: 6px; padding-bottom: 2px; max-width: 86%; }
+    .day-hero-facts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+    .hero-type-tag { padding: 3px 8px; border-radius: var(--radius-pill); background-color: var(--sage); color: var(--forest); font-size: 8.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    .hero-facts-copy { font-size: 10px; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: rgba(243, 239, 228, 0.88); }
+    .hero-progress-wrap { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--hairline-light); }
+    .hero-progress-top { display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; font-weight: 600; letter-spacing: 0.10em; text-transform: uppercase; color: var(--sage); margin-bottom: 6px; gap: 8px; }
+    .hero-progress-track { width: 100%; height: 4px; border-radius: var(--radius-pill); background-color: rgba(243, 239, 228, 0.18); overflow: hidden; }
+    .hero-progress-fill { height: 100%; border-radius: var(--radius-pill); background-color: var(--terracotta); transition: width 220ms ease; }
+    .hero-progress-fill.is-complete { background-color: var(--sage); }
+    .hero-cta-btn { width: 100%; min-height: 48px; margin-top: 14px; border-radius: var(--radius-pill); background-color: var(--ivory); color: var(--forest); padding: 5px 5px 5px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: 0 10px 20px -12px rgba(0, 0, 0, 0.35); transition: background-color 140ms ease, transform 130ms ease; }
+    .hero-cta-btn:hover { background-color: var(--surface); }
+    .hero-cta-btn:active { transform: scale(0.985); }
+    .hero-cta-label { flex: 1; text-align: center; padding-left: 16px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase; color: var(--forest); }
+    .cta-arrow-circle { width: 38px; height: 38px; border-radius: 50%; background-color: var(--terracotta); color: var(--surface); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .day-hero-run { position: relative; background-color: var(--surface); color: var(--forest); border-radius: var(--radius-surface); border: 1px solid rgba(31, 59, 48, 0.10); padding: 18px 18px 16px; overflow: hidden; box-shadow: var(--shadow-card); }
+    .run-contours-svg { position: absolute; bottom: 52px; right: 0; width: 58%; height: 118px; pointer-events: none; z-index: 1; }
+    .run-title-stage { position: relative; margin: 4px 0 8px; padding: 4px 0 12px; }
+    .run-hero-title { margin: 0; font-size: 56px; color: var(--forest); line-height: 0.84; position: relative; z-index: 2; }
+    .run-depth-c-svg { position: absolute; inset: -4px -2px 0; width: calc(100% + 4px); height: calc(100% + 6px); pointer-events: none; z-index: 3; overflow: visible; }
+    .run-kicker-text { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text); }
+    .run-status-pill { padding: 3.5px 9px; border-radius: var(--radius-pill); background-color: var(--sage); color: var(--forest); font-size: 8.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; flex-shrink: 0; }
+    .run-metrics-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 10px; border-top: 1px solid var(--hairline); margin-top: 4px; }
+    .run-metric-col { display: flex; flex-direction: column; padding-right: 8px; }
+    .run-metric-col + .run-metric-col { border-left: 1px solid var(--hairline); padding-left: 11px; }
+    .run-metric-val { font-size: 26px; color: var(--forest); line-height: 0.92; }
+    .run-metric-lab { font-size: 8.5px; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+    .run-cta-btn { width: 100%; min-height: 48px; margin-top: 14px; border-radius: var(--radius-pill); background-color: var(--ivory); border: 1px solid rgba(31, 59, 48, 0.14); color: var(--forest); padding: 5px 5px 5px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: background-color 140ms ease, transform 130ms ease; }
+    .run-cta-btn:hover { background-color: var(--surface-alt); }
+    .run-cta-btn:active { transform: scale(0.985); }
+
+    .day-hero-rest { position: relative; background: linear-gradient(155deg, #FFFEFA 0%, #EAF0E5 100%); color: var(--forest); border-radius: var(--radius-surface); border: 1px solid rgba(31, 59, 48, 0.10); padding: 18px 18px 17px; overflow: hidden; }
+    .rest-serif-title { margin: 4px 0 0; font-size: 34px; line-height: 1.06; color: var(--forest); }
+    .rest-copy { margin: 10px 0 0; font-size: 12.5px; line-height: 1.48; color: var(--muted); max-width: 92%; }
+    .active-timer-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 9px 12px; border-radius: 14px; background-color: rgba(243, 239, 228, 0.12); border: 1px solid rgba(243, 239, 228, 0.24); font-size: 11px; color: var(--ivory); }
+    .timer-readout { font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: 0.03em; line-height: 1; }
+
+    /* =========================================================================
+       6. OVERVIEW ACTION HIERARCHY
+       ========================================================================= */
+    .action-section { display: flex; flex-direction: column; gap: 8px; }
+    .group-eyebrow { display: flex; align-items: center; gap: 7px; padding: 0 2px; }
+    .group-eyebrow-text { font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text); }
+    .group-eyebrow-text.is-muted { color: var(--muted); }
+    .group-eyebrow-rule { flex: 1; height: 1px; background-color: var(--hairline); }
+    .action-list-surface { background-color: var(--surface); border-radius: var(--radius-group); border: 1px solid rgba(31, 59, 48, 0.08); padding: 2px 14px; }
+    .action-row { width: 100%; min-height: 58px; padding: 11px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; transition: opacity 140ms ease; }
+    .action-row + .action-row { border-top: 1px solid var(--hairline); }
+    .action-row:active:not(.is-disabled) { opacity: 0.68; }
+    .action-row.is-disabled { opacity: 0.62; }
+    .action-row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .action-icon { width: 36px; height: 36px; border-radius: 11px; background-color: var(--ivory); color: var(--forest); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .action-icon.is-forest { background-color: var(--forest); color: var(--ivory); }
+    .action-copy { min-width: 0; }
+    .action-title-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .action-title { font-size: 13.5px; font-weight: 600; color: var(--text); line-height: 1.2; }
+    .action-badge { padding: 2px 7px; border-radius: var(--radius-pill); font-size: 8px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; background-color: var(--sage); color: var(--forest); }
+    .action-badge.is-blocked { background-color: var(--surface-alt); color: var(--muted); }
+    .action-badge.is-warn { background-color: rgba(201, 120, 85, 0.18); color: #8A4324; }
+    .action-desc { display: block; font-size: 11px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+    .action-chev { color: var(--muted); flex-shrink: 0; }
+    .closure-card { width: 100%; min-height: 58px; padding: 12px 15px; border-radius: var(--radius-group); background-color: var(--surface-alt); border: 1px solid rgba(31, 59, 48, 0.10); display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; transition: background-color 140ms ease; }
+    .closure-card:hover:not(.is-disabled) { background-color: var(--sage); }
+    .closure-card.is-disabled { opacity: 0.62; }
+
+    /* =========================================================================
+       7. SUB-VIEW COMPONENTS (STAGE B SWAP · STAGE C EDIT & FINISH · RESCHEDULE)
+       ========================================================================= */
+    .calm-info-banner { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; border-radius: 14px; background-color: var(--sage); color: var(--forest); font-size: 11.5px; line-height: 1.42; }
+    .calm-info-banner.is-neutral { background-color: var(--surface-alt); color: var(--text); }
+    .calm-info-banner.is-sore { background-color: rgba(201, 120, 85, 0.14); border: 1px solid rgba(201, 120, 85, 0.35); color: var(--text); }
+
+    /* Edit Workout — 48×48px Touch Targets + Vertical Reflow on Narrow Widths */
+    .edit-exercise-list { display: flex; flex-direction: column; gap: 10px; }
+    .edit-ex-card { background-color: var(--surface); border-radius: 20px; border: 1px solid rgba(31, 59, 48, 0.09); padding: 14px 15px; display: flex; flex-direction: column; gap: 11px; }
+    .edit-ex-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .edit-ex-title-wrap { min-width: 0; flex: 1; }
+    .edit-ex-name { margin: 0; font-size: 14px; font-weight: 700; color: var(--forest); line-height: 1.28; overflow-wrap: break-word; }
+    .edit-ex-meta { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.38; }
+    .target-type-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+    .target-type-pill { padding: 2px 7px; border-radius: var(--radius-pill); font-size: 8px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; background-color: var(--ivory); color: var(--forest); border: 1px solid var(--hairline); }
+    .target-type-pill.is-caution { background-color: rgba(201, 120, 85, 0.14); border-color: rgba(201, 120, 85, 0.35); color: #8A4324; }
+    .inline-swap-chip { min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill); background-color: var(--ivory); border: 1px solid var(--hairline-strong); color: var(--forest); font-size: 9.5px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; flex-shrink: 0; }
+    .inline-swap-chip:hover { background-color: var(--sage); }
+
+    /* Default 2-column grid on >= 390px where 48px steppers fit comfortably; reflows to 1fr below 390px */
+    .stepper-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stepper-box { background-color: var(--ivory); border-radius: 14px; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px; }
+    .stepper-label { font-size: 9px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; gap: 4px; }
+    .stepper-controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    /* STRICT 48×48px minimum touch target across ALL viewports */
+    .step-btn { width: 48px; height: 48px; min-width: 48px; min-height: 48px; border-radius: 12px; background-color: var(--surface); border: 1px solid rgba(31, 59, 48, 0.16); color: var(--forest); font-size: 19px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background-color 130ms ease, transform 110ms ease; }
+    .step-btn:hover:not(:disabled) { background-color: var(--sage); }
+    .step-btn:active:not(:disabled) { transform: scale(0.94); }
+    .step-btn:disabled { opacity: 0.34; cursor: not-allowed; }
+    .step-val { font-size: 19px; font-weight: 700; color: var(--forest); text-align: center; min-width: 34px; }
+    .parse-caveat { margin: 0; padding: 8px 10px; border-radius: 11px; background-color: var(--ivory); font-size: 10.5px; line-height: 1.42; color: var(--muted); }
+    .parse-caveat strong { color: var(--forest); }
+    .stepper-grid.is-single { grid-template-columns: 1fr; }
+    .stepper-box.is-readonly { justify-content: space-between; }
+    .readonly-target-val { font-size: 18px; font-weight: 700; color: var(--forest); min-height: 48px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 8px; }
+    .legacy-override-box { padding: 10px 12px; border-radius: 12px; background-color: rgba(201, 120, 85, 0.12); border: 1px solid rgba(201, 120, 85, 0.32); display: flex; flex-direction: column; gap: 8px; font-size: 11px; line-height: 1.42; color: var(--text); }
+    .legacy-override-box strong { color: #8A4324; }
+    .restore-orig-btn { align-self: flex-start; min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill); background-color: var(--surface); border: 1px solid var(--hairline-strong); color: var(--forest); font-size: 9.5px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; transition: background-color 130ms ease; }
+    .restore-orig-btn:hover { background-color: var(--sage); }
+
+    /* Swap Exercise Cards */
+    .swap-card { background-color: var(--surface); border-radius: 20px; border: 1px solid rgba(31, 59, 48, 0.09); padding: 14px 15px; display: flex; flex-direction: column; gap: 10px; }
+    .swap-card.is-swapped { border-color: var(--terracotta); }
+    .swap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .muscle-pill { padding: 3px 8px; border-radius: var(--radius-pill); background-color: var(--ivory); color: var(--forest); font-size: 8.5px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; flex-shrink: 0; }
+    .swap-alt-list { display: flex; flex-direction: column; gap: 6px; }
+    .swap-alt-btn { width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 13px; background-color: var(--ivory); border: 1px solid rgba(31, 59, 48, 0.10); display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; font-size: 12.5px; font-weight: 600; color: var(--text); transition: background-color 140ms ease, border-color 140ms ease; }
+    .swap-alt-btn:hover { background-color: var(--sage); border-color: var(--forest); }
+    .swap-alt-btn.is-restore { background-color: var(--surface-alt); border-style: dashed; border-color: var(--forest); color: var(--forest); }
+    .swap-alt-tag { font-size: 8.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); flex-shrink: 0; }
+    .swap-empty-note { padding: 10px 12px; border-radius: 13px; background-color: var(--ivory); font-size: 11px; line-height: 1.44; color: var(--muted); }
+    .swap-empty-note strong { color: var(--forest); }
+
+    /* Reschedule Schedule Comparison (Preserved unchanged from V06.1A.1) */
+    .schedule-compare-card { background-color: var(--surface); border-radius: 20px; border: 1px solid rgba(31, 59, 48, 0.09); padding: 14px 15px; display: flex; flex-direction: column; gap: 8px; }
+    .schedule-compare-card.is-proposed { border: 1.5px solid var(--terracotta); }
+    .schedule-compare-card.is-confirmed { border: 1.5px solid var(--forest); }
+    .compare-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 12px; border-top: 1px solid var(--hairline); }
+    .compare-row:first-of-type { border-top: 0; }
+    .compare-date { font-weight: 700; color: var(--forest); min-width: 82px; flex-shrink: 0; }
+    .compare-session { flex: 1; color: var(--text); min-width: 0; }
+    .compare-meta-sub { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .compare-tag { padding: 2px 7px; border-radius: var(--radius-pill); font-size: 8px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; flex-shrink: 0; }
+    .compare-tag.is-inserted { background-color: var(--terracotta); color: var(--surface); }
+    .compare-tag.is-shifted { background-color: var(--sage); color: var(--forest); }
+    .compare-tag.is-extended { background-color: var(--forest); color: var(--ivory); }
+
+    .alignment-note { background-color: var(--ivory); border-radius: 14px; padding: 10px 12px; font-size: 11px; line-height: 1.45; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .alignment-note strong { color: var(--forest); }
+
+    .blocked-state-card { background-color: var(--surface); border-radius: 22px; border: 1px solid var(--hairline-strong); padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .blocked-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--forest); }
+    .blocked-copy { margin: 0; font-size: 12.5px; line-height: 1.48; color: var(--muted); }
+    .blocked-detail-list { margin: 0; padding: 9px 11px; border-radius: 12px; background-color: var(--ivory); font-size: 11px; line-height: 1.48; color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+
+    /* Finish / Reopen Day */
+    .finish-option-list { display: flex; flex-direction: column; gap: 10px; }
+    .finish-opt-card { width: 100%; padding: 14px 15px; border-radius: 18px; background-color: var(--surface); border: 1.5px solid rgba(31, 59, 48, 0.10); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; text-align: left; transition: border-color 140ms ease, background-color 140ms ease; }
+    .finish-opt-card.is-picked { border-color: var(--forest); background-color: #F7FAF4; }
+    .finish-opt-title { display: block; font-size: 13.5px; font-weight: 700; color: var(--forest); }
+    .finish-opt-desc { display: block; font-size: 11.5px; line-height: 1.4; color: var(--muted); margin-top: 3px; }
+    .radio-dot { width: 20px; height: 20px; border-radius: 50%; border: 1.8px solid var(--hairline-strong); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .finish-opt-card.is-picked .radio-dot { border-color: var(--forest); background-color: var(--forest); }
+    .finish-opt-card.is-picked .radio-dot::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background-color: var(--ivory); }
+
+    .btn-row-pair { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+    .btn-quiet { min-height: 48px; padding: 0 18px; border-radius: var(--radius-pill); background-color: var(--surface); border: 1.5px solid var(--hairline-strong); color: var(--text); font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    .btn-quiet:hover { background-color: var(--surface-alt); }
+    .btn-commit { min-height: 48px; padding: 0 18px; border-radius: var(--radius-pill); background-color: var(--forest); color: var(--ivory); font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-commit:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .scope-toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(10px); opacity: 0; pointer-events: none; z-index: 80; max-width: 328px; width: calc(100% - 36px); background-color: var(--text); color: var(--ivory); border-radius: 14px; padding: 10px 14px; font-size: 11.5px; line-height: 1.38; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.42); transition: opacity 170ms ease, transform 170ms ease; }
+    .scope-toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .scope-toast-dot { width: 6px; height: 6px; border-radius: 50%; background-color: var(--terracotta); flex-shrink: 0; }
+
+    /* =========================================================================
+       8. REDUCED MOTION & RESPONSIVE BREAKPOINTS (360 / 390 / 412 px)
+       NOTE: Stepper buttons NEVER shrink below 48×48px; narrow screens reflow
+       Sets and Reps vertically into 1 column instead.
+       ========================================================================= */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+      .is-sheet-open .aeruno-scroller { transform: none; }
+    }
+
+    @media (max-width: 398px) {
+      /* Reflow Sets & Reps vertically so 48×48px steppers never clip or shrink */
+      .stepper-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 374px) {
+      :root { --gutter: 16px; --nav-height: 66px; --nav-bottom: 12px; }
+      .sheet-title { font-size: 28px; }
+      .sheet-subtitle-serif { font-size: 16px; }
+      .day-hero-title { font-size: 42px; }
+      .run-hero-title { font-size: 48px; }
+      .rest-serif-title { font-size: 30px; }
+      .plan-title { font-size: 68px; }
+      .day-bar { width: 20px; }
+      .day-bar.rest { width: 20px; }
+    }
+
+    @media (min-width: 406px) {
+      :root { --nav-height: 72px; --nav-bottom: 18px; }
+      .sheet-title { font-size: 34px; }
+      .day-hero-title { font-size: 52px; }
+      .run-hero-title { font-size: 60px; }
+    }
+
+    /* =========================================================================
+       9. DESKTOP-ONLY REVIEW HARNESS
+       ========================================================================= */
+    .review-shell { display: contents; }
+    .review-bar, .qa-readout, .multi-stage-grid { display: none; }
+    body:not(.is-embed) .single-stage { width: 100%; min-height: 100vh; }
+
+    @media (min-width: 560px) {
+      body:not(.is-embed) { background-color: var(--surface-alt); min-height: 100vh; padding: 16px 20px 44px; }
+      body:not(.is-embed) .mobile-qa-pill, body:not(.is-embed) .mobile-qa-drawer { display: none !important; }
+      body:not(.is-embed) .review-shell { display: flex; flex-direction: column; align-items: center; width: 100%; }
+      body:not(.is-embed) .review-bar { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 1040px; background-color: var(--surface); border: 1px solid var(--hairline); border-radius: 16px; padding: 10px 14px; margin-bottom: 12px; box-shadow: 0 10px 24px -18px rgba(31, 59, 48, 0.24); }
+      .review-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+      .review-brand { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--forest); }
+      .review-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .review-group-label { font-size: 9.5px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+      .review-group { display: inline-flex; align-items: center; gap: 3px; background-color: var(--ivory); padding: 3px; border-radius: 10px; flex-wrap: wrap; }
+      .review-btn { padding: 5px 8px; border-radius: 7px; font-size: 10px; font-weight: 600; color: var(--muted); transition: background-color 140ms ease, color 140ms ease; }
+      .review-btn:hover { color: var(--text); }
+      .review-btn.is-active { background-color: var(--forest); color: var(--ivory); }
+      .review-btn.is-reset { background-color: var(--terracotta); color: var(--surface); }
+      .review-select { font-family: inherit; font-size: 10.5px; font-weight: 600; color: var(--forest); background-color: var(--ivory); border: 1px solid var(--hairline-strong); border-radius: 9px; padding: 5px 10px; }
+
+      body:not(.is-embed).show-qa .qa-readout { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; width: 100%; max-width: 1040px; background-color: var(--forest); color: var(--ivory); border-radius: 12px; padding: 8px 14px; margin-bottom: 14px; font-size: 10.5px; }
+      .qa-pass { color: var(--sage); font-weight: 700; }
+      .qa-fail { color: #F5B79E; font-weight: 700; }
+
+      body:not(.is-embed) .single-stage { width: var(--stage-w, 390px); min-height: 0; border-radius: 36px; overflow: hidden; box-shadow: 0 32px 72px -24px rgba(31, 59, 48, 0.30), 0 0 0 1px rgba(31, 59, 48, 0.14); background-color: var(--ivory); position: relative; transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+      body:not(.is-embed) .single-stage .aeruno-viewport { min-height: 0; height: var(--stage-h, 844px); overflow: hidden; }
+      body:not(.is-embed) .single-stage .aeruno-scroller { height: 100%; overflow-y: auto; scrollbar-width: none; }
+      body:not(.is-embed) .single-stage .aeruno-scroller::-webkit-scrollbar { display: none; }
+      body:not(.is-embed) .single-stage .progressive-blur-field,
+      body:not(.is-embed) .single-stage .floating-nav-dock,
+      body:not(.is-embed) .single-stage .sheet-scrim,
+      body:not(.is-embed) .single-stage .day-sheet,
+      body:not(.is-embed) .single-stage .scope-toast { position: absolute; }
+      body:not(.is-embed) .single-stage .day-sheet { max-height: 89%; }
+
+      body:not(.is-embed).view-multi .single-stage { display: none; }
+      body:not(.is-embed).view-multi .multi-stage-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 24px; width: 100%; }
+      .multi-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .multi-col-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--forest); background-color: var(--surface); padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); }
+      .multi-frame { border: 0; border-radius: 34px; background-color: var(--ivory); box-shadow: 0 28px 60px -24px rgba(31, 59, 48, 0.28), 0 0 0 1px rgba(31, 59, 48, 0.14); }
+    }
+
+    /* Desktop manual 360px / 390px / 412px frame simulation overrides */
+    .single-stage[data-width="360"] { --gutter: 16px; --nav-height: 66px; --nav-bottom: 12px; }
+    .single-stage[data-width="360"] .sheet-title { font-size: 28px; }
+    .single-stage[data-width="360"] .sheet-subtitle-serif { font-size: 16px; }
+    .single-stage[data-width="360"] .day-hero-title { font-size: 42px; }
+    .single-stage[data-width="360"] .run-hero-title { font-size: 48px; }
+    .single-stage[data-width="360"] .rest-serif-title { font-size: 30px; }
+    .single-stage[data-width="360"] .stepper-grid { grid-template-columns: 1fr; }
+    .single-stage[data-width="360"] .plan-title { font-size: 68px; }
+    .single-stage[data-width="360"] .day-bar { width: 20px; }
+    .single-stage[data-width="360"] .day-bar.rest { width: 20px; }
+
+    .single-stage[data-width="390"] .stepper-grid { grid-template-columns: 1fr; }
+
+    .single-stage[data-width="412"] { --nav-height: 72px; --nav-bottom: 18px; }
+    .single-stage[data-width="412"] .sheet-title { font-size: 34px; }
+    .single-stage[data-width="412"] .day-hero-title { font-size: 52px; }
+    .single-stage[data-width="412"] .run-hero-title { font-size: 60px; }
+
+    body.is-embed .aeruno-viewport { height: 100vh; min-height: 0; overflow: hidden; }
+    body.is-embed .aeruno-scroller { height: 100%; overflow-y: auto; scrollbar-width: none; }
+    body.is-embed .aeruno-scroller::-webkit-scrollbar { display: none; }
+    body.is-embed .mobile-qa-pill, body.is-embed .mobile-qa-drawer { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="review-shell">
+    <!-- DESKTOP-ONLY REVIEWER QA TOOLBAR -->
+    <aside class="review-bar" aria-label="Reviewer QA Controls">
+      <div class="review-row">
+        <div class="review-brand">
+          <span class="terra-bar-v" style="height: 12px;"></span>
+          <span>AERUNO · G01 V06.1C.2.1 — Task 1 Patch: Completed Run UI &amp; Week Progress Label</span>
+        </div>
+
+        <div class="review-controls">
+          <div class="review-group" role="group" aria-label="Viewport Size">
+            <button type="button" class="review-btn" data-vp="360">360×800</button>
+            <button type="button" class="review-btn is-active" data-vp="390">390×844</button>
+            <button type="button" class="review-btn" data-vp="412">412×915</button>
+            <button type="button" class="review-btn" data-vp="all">All 3</button>
+          </div>
+          <div class="review-group" role="group" aria-label="QA Check & Fixture Reset">
+            <button type="button" id="qaToggleBtn" class="review-btn">State QA</button>
+            <button type="button" id="resetFixtureBtn" class="review-btn is-reset" title="Reviewer-only: restore original 28-day sample fixture">Reset Fixture</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="review-row">
+        <div class="review-controls">
+          <label for="variantSelect" class="review-group-label">Day Scenario (10 States)</label>
+          <select id="variantSelect" class="review-select" aria-label="Select representative day scenario">
+            <option value="strength-ready">1. Strength — Ready (Today · Day 12 · Lower Body)</option>
+            <option value="strength-progress">2. Strength — In Progress (3/5 ticks · Blocked Reschedule)</option>
+            <option value="strength-complete">3. Strength — All Main Exercises Done (5/5)</option>
+            <option value="strength-closed">4. Strength — Manually Closed (x=2 · 2/5 ticks)</option>
+            <option value="run-day">5. Running Day — Sat 21 Nov (Day 13 · Tempo Run)</option>
+            <option value="rest-day">6. Planned Rest — Wed 18 Nov (Day 10 · Past)</option>
+            <option value="past-day">7. Past Day — Mon 16 Nov (Day 8 · Upper Body)</option>
+            <option value="future-day">8. Future Day — Mon 23 Nov (Day 15 · Upper Body)</option>
+            <option value="recorded-activity">9. Recorded Activity — Today (st ticks + w/s)</option>
+            <option value="active-timer">10. Active Timer — Today (TM active)</option>
+          </select>
+        </div>
+
+        <div class="review-controls">
+          <span class="review-group-label">View</span>
+          <div class="review-group" role="group" aria-label="Sub-View Quick Jump">
+            <button type="button" class="review-btn" data-subview="closed">Plan Screen</button>
+            <button type="button" class="review-btn is-active" data-subview="overview">Overview</button>
+            <button type="button" class="review-btn" data-subview="edit">Edit</button>
+            <button type="button" class="review-btn" data-subview="swap">Swap</button>
+            <button type="button" class="review-btn" data-subview="reschedule">Reschedule</button>
+            <button type="button" class="review-btn" data-subview="finish">Finish / Reopen</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Live Runtime QA & State Inspector (Desktop Only) -->
+    <div id="qaReadout" class="qa-readout tabular" aria-live="polite"></div>
+
+    <!-- SINGLE INTERACTIVE DEVICE STAGE -->
+    <div
+      id="singleStage"
+      class="single-stage"
+      data-width="390"
+      style="--stage-w: 390px; --stage-h: 844px;"
+    >
+      <div class="aeruno-viewport is-sheet-open" id="aerunoViewport">
+        <button id="mobileQaToggle" type="button" class="mobile-qa-pill" aria-expanded="false">
+          <span>QA · 10 STATES</span>
+        </button>
+        <div id="mobileQaDrawer" class="mobile-qa-drawer" hidden>
+          <div class="mobile-qa-head">
+            <span>Reviewer Only · Switch Scenario</span>
+            <button id="mobileQaClose" type="button" style="color:var(--ivory); font-size:12px; padding:4px 8px;">Done</button>
+          </div>
+          <div id="mobileQaGrid" class="mobile-qa-grid"></div>
+          <button id="mobileResetFixtureBtn" type="button" class="mobile-qa-reset">Reset Sample Fixture (28 Days)</button>
+        </div>
+
+        <div class="progressive-blur-field" aria-hidden="true">
+          <div class="pblur-layer pblur-1"></div>
+          <div class="pblur-layer pblur-2"></div>
+          <div class="pblur-layer pblur-3"></div>
+          <div class="pblur-layer pblur-4"></div>
+          <div class="pblur-layer pblur-5"></div>
+          <div class="pblur-layer pblur-6"></div>
+          <div class="pblur-atmosphere"></div>
+        </div>
+
+        <!-- PRESERVED V03 MAIN PLAN SCREEN (UNDERLYING LAYER) -->
+        <div class="aeruno-scroller" id="aerunoScroller">
+          <main class="screen-content">
+            <header class="masthead">
+              <div class="brand-lockup">
+                <span class="brand-name">AERUNO —</span>
+                <span class="brand-sub">Personal Fitness</span>
+              </div>
+              <div class="masthead-rule" aria-hidden="true"></div>
+              <button id="manageBtn" type="button" class="manage-btn" aria-label="Manage training plan">
+                <span>Manage</span>
+                <svg width="17" height="10" viewBox="0 0 17 10" fill="none" aria-hidden="true">
+                  <line x1="0" y1="2" x2="17" y2="2" stroke="#1F3B30" stroke-width="1.35" />
+                  <line x1="4" y1="8" x2="17" y2="8" stroke="#1F3B30" stroke-width="1.35" />
+                </svg>
+              </button>
+            </header>
+
+            <section class="hero-composition" aria-label="Programme identity and progress">
+              <svg class="hero-contours-svg" viewBox="0 0 390 240" preserveAspectRatio="xMidYMin slice" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="heroContourFade" x1="22%" y1="100%" x2="96%" y2="4%">
+                    <stop offset="0%" stop-color="#1F3B30" stop-opacity="0" />
+                    <stop offset="34%" stop-color="#1F3B30" stop-opacity="0.20" />
+                    <stop offset="76%" stop-color="#1F3B30" stop-opacity="0.16" />
+                    <stop offset="100%" stop-color="#1F3B30" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <g stroke="url(#heroContourFade)" stroke-width="1.0">
+                  <path d="M98 198 C128 164, 170 174, 204 140 C238 106, 254 62, 298 42 C330 28, 360 36, 396 14" />
+                  <path d="M116 212 C146 176, 188 188, 224 154 C256 122, 272 78, 316 58 C346 44, 374 52, 400 30" />
+                  <path d="M136 224 C166 188, 206 200, 242 166 C274 134, 290 92, 332 72 C360 58, 384 66, 404 48" />
+                </g>
+              </svg>
+
+              <svg class="depth-b-numeral-svg" viewBox="0 0 252 320" fill="none" aria-hidden="true">
+                <g transform="translate(158, 290) skewX(-8) scale(1.26, 1.0)">
+                  <text id="planWeeksNumeral" x="0" y="0" text-anchor="middle" fill="#1F3B30" font-family="'Big Shoulders Display', sans-serif" font-weight="900" font-size="356">4</text>
+                </g>
+              </svg>
+
+              <svg class="depth-c-route-svg" viewBox="0 0 230 174" fill="none" aria-hidden="true">
+                <path d="M28 134 C56 128, 74 96, 106 92 C138 88, 150 60, 176 52 C196 46, 206 34, 212 20" stroke="#646E65" stroke-width="3.6" stroke-linecap="round" />
+                <path d="M28 134 C56 128, 74 96, 106 92 C138 88, 150 60, 176 52 C196 46, 206 34, 212 20" stroke="#DCE5D7" stroke-width="1.95" stroke-linecap="round" />
+                <circle cx="106" cy="92" r="5.1" fill="#C97855" stroke="#F3EFE4" stroke-width="2.2" />
+                <circle cx="176" cy="52" r="5.1" fill="#C97855" stroke="#F3EFE4" stroke-width="2.2" />
+              </svg>
+
+              <div class="identity-block">
+                <div class="identity-kicker">
+                  <span class="terra-bar-v" aria-hidden="true"></span>
+                  <span id="planIdentityKicker" class="identity-kicker-text tabular">THE ROUTINE · 28 DAYS</span>
+                </div>
+                <h1 class="plan-title font-display"><span class="variant-c">PLAN</span></h1>
+                <p class="programme-name font-serif-accent">Home Hybrid</p>
+                <span class="terra-dash-h programme-dash" aria-hidden="true"></span>
+              </div>
+
+              <article class="progress-card" aria-label="Current programme progress">
+                <div class="progress-row-1">
+                  <span id="progressWeekLabel" class="progress-week-label tabular">WEEK 02 OF 04</span>
+                  <div class="progress-date-wrap">
+                    <span id="progressDateRange" class="progress-date-range tabular">NOV 16–22</span>
+                    <span class="signature-dot" aria-hidden="true"></span>
+                  </div>
+                </div>
+                <div class="progress-metrics">
+                  <div class="metric-col">
+                    <span id="metricPlanDays" class="metric-value font-display tabular">28</span>
+                    <span class="metric-label">Plan Days</span>
+                  </div>
+                  <div class="metric-col">
+                    <span id="metricWeekRange" class="metric-value font-display tabular">3/5</span>
+                    <span class="metric-label">Week Progress</span>
+                  </div>
+                  <div class="metric-col">
+                    <span id="metricPct" class="metric-value font-display tabular"><span class="variant-c">15%</span></span>
+                    <span class="metric-label">Programme</span>
+                  </div>
+                </div>
+                <div id="weekSegments" class="week-segments" style="grid-template-columns: repeat(4, minmax(0, 1fr));"></div>
+              </article>
+            </section>
+
+            <section class="rhythm-section" aria-label="Weekly training rhythm">
+              <div class="rhythm-header">
+                <div class="rhythm-title-wrap">
+                  <span class="terra-bar-v" aria-hidden="true"></span>
+                  <h2 id="rhythmHeading" class="rhythm-heading tabular">WEEK 02 RHYTHM</h2>
+                </div>
+                <span id="rhythmMeta" class="rhythm-derived-meta tabular">TAP ANY DAY FOR ACTIONS</span>
+              </div>
+              <div class="rhythm-canvas">
+                <svg id="rhythmRouteSvg" class="rhythm-route-svg" viewBox="0 0 700 64" preserveAspectRatio="none" fill="none" aria-hidden="true"></svg>
+                <div id="rhythmGrid" class="rhythm-grid" role="tablist" aria-label="Select a day in the current week"></div>
+              </div>
+            </section>
+
+            <section class="session-section" aria-label="Selected training session">
+              <article id="planSessionCard" class="session-card">
+                <svg class="session-contours-svg" viewBox="0 0 220 280" preserveAspectRatio="xMaxYMid slice" fill="none" aria-hidden="true">
+                  <g stroke="#DCE5D7" stroke-width="1">
+                    <path d="M84 -12 C108 32, 70 72, 108 116 C146 160, 114 212, 172 254" stroke-opacity="0.14" />
+                    <path d="M112 -12 C136 36, 98 78, 136 122 C174 166, 142 218, 198 260" stroke-opacity="0.19" />
+                  </g>
+                </svg>
+                <div class="session-inner">
+                  <div class="session-row-1">
+                    <div class="session-date-kicker">
+                      <span class="terra-bar-v" aria-hidden="true"></span>
+                      <span id="planDateMeta" class="session-date-text tabular">FRIDAY 20 NOV · WEEK 02 · DAY 12</span>
+                    </div>
+                    <div class="session-top-actions">
+                      <span id="planStatusPill" class="session-status-pill">TODAY</span>
+                      <button
+                        id="openDayActionsBtn"
+                        type="button"
+                        class="session-more-btn"
+                        aria-haspopup="dialog"
+                        aria-controls="daySheet"
+                        aria-label="Open Day Actions sheet"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <circle cx="4.5" cy="10" r="1.6" fill="currentColor" />
+                          <circle cx="10" cy="10" r="1.6" fill="currentColor" />
+                          <circle cx="15.5" cy="10" r="1.6" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <h2 id="planTitle" class="session-title font-display"><span class="variant-c">LOWER BODY</span></h2>
+                  <div class="session-row-3">
+                    <span id="planCategoryPill" class="category-pill">STRENGTH</span>
+                    <span class="session-facts-rule" aria-hidden="true"></span>
+                    <span id="planFacts" class="session-facts-text tabular">35 MIN (EST.) · 5 EXERCISES</span>
+                  </div>
+                  <p id="planSummary" class="session-summary">Goblet squat, split squat, glute bridges, calf raises &amp; plank.</p>
+                  <button id="planCtaBtn" type="button" class="session-cta-btn">
+                    <span id="planCtaLabel" class="session-cta-label">DAY ACTIONS</span>
+                    <span class="session-cta-arrow" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                        <path d="M3.5 9H14.5M14.5 9L9.8 4.3M14.5 9L9.8 13.7" stroke="#FFFEFA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </span>
+                  </button>
+                </div>
+              </article>
+            </section>
+          </main>
+        </div>
+
+        <!-- Canonical 5-Tab Floating Liquid Glass Navigation -->
+        <div class="floating-nav-dock">
+          <nav class="liquid-glass-nav" aria-label="Primary Navigation">
+            <button type="button" class="nav-tab" data-nav="Today">
+              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="10" cy="10" r="2" fill="currentColor" />
+              </svg>
+              <span class="nav-tab-label">Today</span>
+            </button>
+            <button type="button" class="nav-tab is-active" data-nav="Plan" aria-current="page">
+              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="3.2" y="4.5" width="13.6" height="12" rx="2.8" stroke="currentColor" stroke-width="1.5" />
+                <line x1="6.8" y1="2.8" x2="6.8" y2="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                <line x1="13.2" y1="2.8" x2="13.2" y2="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                <line x1="3.6" y1="8.5" x2="16.4" y2="8.5" stroke="currentColor" stroke-width="1.3" />
+                <circle cx="10" cy="12.5" r="1.4" fill="#C97855" />
+              </svg>
+              <span class="nav-tab-label">Plan</span>
+            </button>
+            <button type="button" class="nav-tab" data-nav="Train">
+              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5.5 7.5V12.5M14.5 7.5V12.5M3.2 8.8V11.2M16.8 8.8V11.2M5.5 10H14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+              <span class="nav-tab-label">Train</span>
+            </button>
+            <button type="button" class="nav-tab" data-nav="Progress">
+              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4.5 15.5V11M10 15.5V6.5M15.5 15.5V4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+              <span class="nav-tab-label">Progress</span>
+            </button>
+            <button type="button" class="nav-tab" data-nav="Me">
+              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="6.8" r="2.8" stroke="currentColor" stroke-width="1.5" />
+                <path d="M4.5 16C5.4 13.1 7.4 11.8 10 11.8C12.6 11.8 14.6 13.1 15.5 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+              <span class="nav-tab-label">Me</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- DAY ACTIONS BOTTOM SHEET -->
+        <div id="sheetScrim" class="sheet-scrim" aria-hidden="true"></div>
+
+        <section
+          id="daySheet"
+          class="day-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sheetHeadingOverview"
+        >
+          <header id="sheetHeader" class="sheet-header">
+            <div class="sheet-grabber" aria-hidden="true"></div>
+
+            <!-- Header 1: Day Actions Overview -->
+            <div id="headerOverview" class="sheet-header-row">
+              <div class="sheet-title-group">
+                <div class="sheet-title-line">
+                  <h2 id="sheetHeadingOverview" class="sheet-title font-display">DAY ACTIONS</h2>
+                  <span id="overviewHeaderDate" class="sheet-subtitle-serif font-serif-accent">Fri, 20 Nov</span>
+                </div>
+              </div>
+              <button id="closeBtnOverview" type="button" class="sheet-close-btn" aria-label="Close Day Actions sheet">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Header 2: Sub-View Header -->
+            <div id="headerSub" class="sheet-header-row" hidden>
+              <div class="sheet-title-group">
+                <button id="backToOverviewBtn" type="button" class="sheet-back-btn">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M10.5 3.2L5.7 8L10.5 12.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span>Back to Day Actions</span>
+                </button>
+                <div class="sheet-title-line">
+                  <h2 id="sheetHeadingSub" class="sheet-title font-display">SWAP EXERCISE</h2>
+                  <span id="subHeaderNote" class="sheet-subtitle-serif font-serif-accent">Same muscle</span>
+                </div>
+              </div>
+              <button id="closeBtnSub" type="button" class="sheet-close-btn" aria-label="Close Day Actions sheet">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <!-- Persistent Selected-Day Context Bar -->
+          <div id="subviewContextBar" class="subview-context-bar" hidden>
+            <div class="subview-context-left">
+              <span class="terra-bar-v" style="height:10px;" aria-hidden="true"></span>
+              <span id="subviewContextText" class="subview-context-text tabular">FRI, 20 NOV · LOWER BODY · DAY 12 / 28</span>
+            </div>
+            <span id="subviewContextPill" class="subview-context-pill">READY</span>
+          </div>
+
+          <div id="sheetBody" class="sheet-body">
+            <div id="viewOverview" class="sheet-view">
+              <div id="overviewHeroSlot"></div>
+              <div id="overviewActionsSlot" class="action-section"></div>
+              <div id="overviewClosureSlot"></div>
+            </div>
+
+            <div id="viewEdit" class="sheet-view" hidden></div>
+            <div id="viewSwap" class="sheet-view" hidden></div>
+            <div id="viewReschedule" class="sheet-view" hidden></div>
+            <div id="viewFinish" class="sheet-view" hidden></div>
+          </div>
+
+          <!-- Sticky Sub-View Footer (Edit Workout Save/Cancel) -->
+          <footer id="editFooter" class="sheet-footer" hidden>
+            <button id="editCancelBtn" type="button" class="btn-quiet">CANCEL</button>
+            <button id="editSaveBtn" type="button" class="btn-commit">SAVE CHANGES</button>
+          </footer>
+
+          <!-- Sticky Sub-View Footer (Swap Exercise Save/Cancel) -->
+          <footer id="swapFooter" class="sheet-footer" hidden>
+            <button id="swapCancelBtn" type="button" class="btn-quiet">CANCEL</button>
+            <button id="swapSaveBtn" type="button" class="btn-commit">SAVE SWAPS</button>
+          </footer>
+        </section>
+
+        <div id="scopeToast" class="scope-toast" role="status" aria-live="polite">
+          <span id="scopeToastText">Prototype demonstration only.</span>
+          <span class="scope-toast-dot" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="multiStageGrid" class="multi-stage-grid" aria-label="Side-by-side responsive previews"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const isEmbedded = window.self !== window.top;
+      if (isEmbedded) {
+        document.body.classList.add('is-embed');
+      }
+
+      /* =======================================================================
+         1. STRUCTURED IN-MEMORY SAMPLE PLAN MODEL (MIRRORING LEGACY state.js)
+            - Reschedule logic & data structures from V06.1A.1 are LOCKED.
+            - Adds legacy PR (sore, lvl, lrd) for Stage C Finish/Reopen accuracy.
+         ======================================================================= */
+      const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const DF = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      // Run interval levels matching legacy defaultPlan().jog.weeks
+      const RUN_LEVEL_LABELS = [
+        'Level 0 (1m jog / 2m walk)',
+        'Level 1 (2m jog / 1m walk)',
+        'Level 2 (4m jog / 1m walk)',
+        'Level 3 (6m jog / 1m walk)',
+      ];
+
+      // Sample anchor dates: START = Mon 9 Nov 2026 (idx 0), TODAY = Fri 20 Nov 2026 (idx 11)
+      const START = new Date(2026, 10, 9);
+      const SAMPLE_TODAY = new Date(2026, 10, 20);
+
+      function dt(i) { return new Date(START.getFullYear(), START.getMonth(), START.getDate() + i); }
+      function dl(i) { const d = dt(i); return d.getDate() + ' ' + MN[d.getMonth()]; }
+      function shortDate(i) { const d = dt(i); return DN[d.getDay()] + ', ' + d.getDate() + ' ' + MN[d.getMonth()]; }
+      function compactDate(i) { const d = dt(i); return DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()]; }
+      function fullDate(i) { const d = dt(i); return DF[d.getDay()].toUpperCase() + ' ' + d.getDate() + ' ' + MN[d.getMonth()].toUpperCase(); }
+      function wdk(i) { return (START.getDay() + i) % 7; }
+      function todayIdx() {
+        const m = new Date(SAMPLE_TODAY.getFullYear(), SAMPLE_TODAY.getMonth(), SAMPLE_TODAY.getDate());
+        return Math.round((m - START) / 86400000); // 11
+      }
+
+      // 7-day repeating weekly template indexed by JS weekday (0=Sun .. 6=Sat)
+      // m: mobility flag, c: circuit rounds (0 for strength/rest/run)
+      const T = {
+        0: {
+          a: 'Rest', n: 'Planned Rest', title: 'REST DAY', cat: 'REST', typeLabel: 'RECOVERY',
+          sessionKind: 'rest', m: false, c: 0, dur: 0, durationText: 'NO WORKOUT SCHEDULED',
+          s: 'Recovery day; no workout scheduled.', exercises: [],
+        },
+        1: {
+          a: 'Upper', n: 'Upper Body', title: 'UPPER BODY', cat: 'STR', typeLabel: 'STRENGTH',
+          sessionKind: 'strength', m: false, c: 0, dur: 40, durationText: '40 MIN (SAMPLE)',
+          s: 'Push-ups, table rows, pike push-ups, chair dips & backpack curls.',
+          exercises: [
+            { origName: 'Push-ups', sets: 3, origRepsText: '8-10' },
+            { origName: 'Table rows', sets: 3, origRepsText: '8-10' },
+            { origName: 'Pike push-ups', sets: 3, origRepsText: '6-8' },
+            { origName: 'Chair dips', sets: 3, origRepsText: '8-10' },
+            { origName: 'Backpack curls', sets: 2, origRepsText: '10' },
+          ],
+        },
+        2: {
+          a: 'Run', n: 'Easy Run', title: 'EASY RUN', cat: 'RUN', typeLabel: 'RUN',
+          sessionKind: 'run', m: false, c: 0, dur: 30, durationText: '30 MIN (SAMPLE)',
+          runMetrics: { dist: '3.5 KM', pace: 'EASY PACE' },
+          s: 'Relaxed aerobic run at conversational pace.', exercises: [],
+        },
+        3: {
+          a: 'Rest', n: 'Planned Rest', title: 'REST DAY', cat: 'REST', typeLabel: 'RECOVERY',
+          sessionKind: 'rest', m: false, c: 0, dur: 0, durationText: 'NO WORKOUT SCHEDULED',
+          s: 'Mid-week recovery day.', exercises: [],
+        },
+        4: {
+          a: 'Core', n: 'Core & Conditioning', title: 'CORE & CONDITIONING', cat: 'STR', typeLabel: 'STRENGTH',
+          sessionKind: 'strength', m: false, c: 0, dur: 25, durationText: '25 MIN (SAMPLE)',
+          s: 'Leg raises, crunches, mountain climbers, Russian twists & dead bug.',
+          exercises: [
+            { origName: 'Leg raises', sets: 3, origRepsText: '10' },
+            { origName: 'Crunches', sets: 3, origRepsText: '12' },
+            { origName: 'Mountain climbers', sets: 3, origRepsText: '20s' },
+            { origName: 'Russian twists', sets: 3, origRepsText: '10/side' },
+            { origName: 'Dead bug', sets: 3, origRepsText: '8/side' },
+          ],
+        },
+        5: {
+          a: 'Lower', n: 'Lower Body', title: 'LOWER BODY', cat: 'STR', typeLabel: 'STRENGTH',
+          sessionKind: 'strength', m: false, c: 0, dur: 35, durationText: '35 MIN (SAMPLE)',
+          s: 'Goblet squat, split squat, glute bridges, calf raises & plank.',
+          exercises: [
+            { origName: 'Goblet squat', sets: 3, origRepsText: '10' },
+            { origName: 'Split squat', sets: 3, origRepsText: '8-10' },
+            { origName: 'Glute bridges', sets: 3, origRepsText: '15' },
+            { origName: 'Calf raises', sets: 3, origRepsText: '15' },
+            { origName: 'Plank', sets: 3, origRepsText: '30s' },
+          ],
+        },
+        6: {
+          a: 'Run', n: 'Tempo Run', title: 'TEMPO RUN', cat: 'RUN', typeLabel: 'RUN',
+          sessionKind: 'run', m: false, c: 0, dur: 32, durationText: '32 MIN (SAMPLE)',
+          runMetrics: { dist: '5.0 KM', pace: 'INTERVALS' },
+          s: 'Structured 5 km interval run.', exercises: [],
+        },
+      };
+
+      const REST_TEMPLATE = {
+        a: 'Rest', n: 'Planned Rest', title: 'PLANNED REST', cat: 'REST', typeLabel: 'RECOVERY',
+        sessionKind: 'rest', m: false, c: 0, dur: 0, durationText: 'NO WORKOUT SCHEDULED',
+        s: 'Inserted recovery day; no workout scheduled.', exercises: [], isInsertedRest: true,
+      };
+
+      let APP = null;
+      let ND = 28;
+      let TM = null;
+      let lastAppliedShift = null;
+
+      function createFreshSampleApp() {
+        return {
+          active: 'sample_home_hybrid',
+          prefs: {
+            // Mirrors legacy PR.sore, PR.lvl, PR.lrd from sheets-views.js & body-map.js
+            sore: {},
+            lvl: 2,
+            lrd: null,
+          },
+          plans: {
+            sample_home_hybrid: {
+              schedMap: [],
+              st: {
+                '7:e0': 1, '7:e1': 1, '7:e2': 1, '7:e3': 1, '7:e4': 1, w7: 2400,
+                '8:j': 1, g8: 3500, r8: 1800,
+                '10:e0': 1, '10:e1': 1, '10:e2': 1, '10:e3': 1, '10:e4': 1, w10: 1500,
+                '17:e0': 1,
+              },
+              workoutEdits: {
+                '14': { 0: { sets: 4, reps: 12 } },
+              },
+              routes: {
+                '12': { label: 'Riverfront 5K Tempo', points: 142 },
+                '15': { label: 'Park Loop 3.5K', points: 94 },
+              },
+              rsum: {
+                '12': { distKm: 5.0, targetPace: '5:45/km' },
+                '15': { distKm: 3.5, targetPace: '6:15/km' },
+              },
+              swaps: {
+                // Intentionally NOT shifted by legacy axShiftSt() — preserved documented legacy gap
+                '14': { 0: { from: 'Push-ups', to: 'Incline push-ups' } },
+              },
+            },
+          },
+        };
+      }
+
+      // Exact legacy accessors from state.js
+      function axPlan() { return APP && APP.plans && APP.plans[APP.active] ? APP.plans[APP.active] : null; }
+      function axPrefs() { return APP && APP.prefs ? APP.prefs : {}; }
+      function axSched() { const e = axPlan(); return e && Array.isArray(e.schedMap) ? e.schedMap : []; }
+      function axEdits() { const e = axPlan(); return e && e.workoutEdits && typeof e.workoutEdits === 'object' ? e.workoutEdits : {}; }
+      function axRoutes() { const e = axPlan(); if (!e) return {}; e.routes = e.routes && typeof e.routes === 'object' ? e.routes : {}; return e.routes; }
+      function axRsum() { const e = axPlan(); if (!e) return {}; e.rsum = e.rsum && typeof e.rsum === 'object' && !Array.isArray(e.rsum) ? e.rsum : {}; return e.rsum; }
+      function axSwaps() { const e = axPlan(); if (!e) return {}; e.swaps = e.swaps && typeof e.swaps === 'object' ? e.swaps : {}; return e.swaps; }
+      function axSrc(i) { const m = axSched(); return m.length ? (i < m.length ? m[i] : i) : i; }
+      function currentRunLevel() {
+        const pr = axPrefs();
+        return Number.isFinite(pr.lvl) ? pr.lvl : 2;
+      }
+
+      /* =======================================================================
+         2. LOCKED V06.1A.1 RESCHEDULE LOGIC (DO NOT MODIFY)
+         ======================================================================= */
+      function axShiftSt(at) {
+        const plan = axPlan();
+        const st = plan.st;
+        const out = {};
+        Object.keys(st).forEach(function (k) {
+          const m = /^(\d+)(?=:)/.exec(k);
+          const d = /^([wrgsx]|jt|wk)(\d+)$/.exec(k);
+          if (m && +m[1] >= at) out[(+m[1] + 1) + k.slice(m[1].length)] = st[k];
+          else if (d && +d[2] >= at) out[d[1] + (+d[2] + 1)] = st[k];
+          else out[k] = st[k];
+        });
+        plan.st = out;
+
+        const edits = plan && plan.workoutEdits;
+        if (edits && typeof edits === 'object') {
+          const moved = {};
+          Object.keys(edits).forEach(function (k) {
+            const n = +k;
+            if (/^\d+$/.test(k) && n >= at) moved[String(n + 1)] = edits[k];
+            else moved[k] = edits[k];
+          });
+          plan.workoutEdits = moved;
+        }
+
+        const routes = plan && plan.routes;
+        if (routes && typeof routes === 'object') {
+          const rr = {};
+          Object.keys(routes).forEach(function (k) {
+            const n = +k;
+            if (/^\d+$/.test(k) && n >= at) rr[String(n + 1)] = routes[k];
+            else rr[k] = routes[k];
+          });
+          plan.routes = rr;
+        }
+
+        const rsm = plan && plan.rsum;
+        if (rsm && typeof rsm === 'object') {
+          const r2 = {};
+          Object.keys(rsm).forEach(function (k) {
+            const n = +k;
+            if (/^\d+$/.test(k) && n >= at) r2[String(n + 1)] = rsm[k];
+            else r2[k] = rsm[k];
+          });
+          plan.rsum = r2;
+        }
+      }
+
+      function getRecordedActivityFields(i) {
+        const st = axPlan().st;
+        const found = [];
+        Object.keys(st).forEach(function (k) {
+          if (k.indexOf(i + ':') === 0 && st[k]) found.push(k);
+        });
+        ['g', 'r', 's', 'w', 'jt', 'wk'].forEach(function (prefix) {
+          if (st[prefix + i]) found.push(prefix + i);
+        });
+        return found;
+      }
+
+      function hasRecordedActivityLegacy(i) {
+        const st = axPlan().st;
+        return (
+          Object.keys(st).some(function (k) { return k.indexOf(i + ':') === 0; }) ||
+          Boolean(st['g' + i] || st['r' + i] || st['s' + i] || st['w' + i] || st['jt' + i] || st['wk' + i])
+        );
+      }
+
+      function evaluateRescheduleBlock(i) {
+        if (i < todayIdx()) {
+          return {
+            blocked: true,
+            code: 'past',
+            title: 'Past day cannot be shifted',
+            reason: 'Past days cannot be rescheduled (day index ' + i + ' < today index ' + todayIdx() + '). Choose today or an upcoming day instead.',
+            fields: [],
+          };
+        }
+        if (TM) {
+          return {
+            blocked: true,
+            code: 'timer',
+            title: 'Active session timer running',
+            reason: 'Finish or close the active session timer (' + TM.time + ') before changing the schedule.',
+            fields: ['TM active'],
+          };
+        }
+        if (hasRecordedActivityLegacy(i)) {
+          const fields = getRecordedActivityFields(i);
+          return {
+            blocked: true,
+            code: 'activity',
+            title: 'Activity already recorded',
+            reason: 'This day has recorded activity in legacy state. Choose an upcoming day without logged ticks or session metrics to reschedule.',
+            fields: fields,
+          };
+        }
+        return { blocked: false, code: null, title: null, reason: null, fields: [] };
+      }
+
+      function collectDayDataTags(idx) {
+        const plan = axPlan();
+        const tags = [];
+        const tickCount = Object.keys(plan.st).filter((k) => k.indexOf(idx + ':') === 0 && plan.st[k]).length;
+        if (tickCount) tags.push(tickCount + ' tick' + (tickCount > 1 ? 's' : ''));
+        if (plan.workoutEdits[String(idx)]) tags.push('Edited');
+        if (plan.routes[String(idx)]) tags.push('Route');
+        if (plan.rsum[String(idx)]) tags.push('Run summary');
+        return tags;
+      }
+
+      function summarizeAffectedData(at) {
+        const plan = axPlan();
+        const stMoved = Object.keys(plan.st).filter((k) => {
+          const m = /^(\d+)(?=:)/.exec(k);
+          const d = /^([wrgsx]|jt|wk)(\d+)$/.exec(k);
+          return (m && +m[1] >= at) || (d && +d[2] >= at);
+        });
+        const editsMoved = Object.keys(plan.workoutEdits).filter((k) => /^\d+$/.test(k) && +k >= at);
+        const routesMoved = Object.keys(plan.routes).filter((k) => /^\d+$/.test(k) && +k >= at);
+        const rsumMoved = Object.keys(plan.rsum).filter((k) => /^\d+$/.test(k) && +k >= at);
+        const swapsAtOrAfter = Object.keys(plan.swaps).filter((k) => /^\d+$/.test(k) && +k >= at);
+        return { stMoved, editsMoved, routesMoved, rsumMoved, swapsAtOrAfter };
+      }
+
+      function buildReschedulePreviewData(i) {
+        const oldRows = [];
+        const end = Math.min(ND, i + 7);
+        for (let j = i; j < end; j++) {
+          const os = axSrc(j);
+          const ot = os < 0 ? REST_TEMPLATE : T[wdk(os)];
+          oldRows.push({
+            index: j,
+            dayNum: j + 1,
+            date: compactDate(j),
+            name: ot.n,
+            isRest: os < 0 || ot.sessionKind === 'rest',
+            badges: collectDayDataTags(j),
+          });
+        }
+
+        const currentMap = axSched();
+        const proposedMap = currentMap.length
+          ? currentMap.slice()
+          : Array.from({ length: ND }, function (_, n) { return n; });
+        proposedMap.splice(i, 0, -1);
+
+        const newRows = [];
+        const newEnd = Math.min(proposedMap.length, i + 8);
+        for (let j = i; j < newEnd; j++) {
+          const ns = proposedMap[j];
+          const nt = ns < 0 ? REST_TEMPLATE : T[wdk(ns)];
+          newRows.push({
+            index: j,
+            dayNum: j + 1,
+            date: compactDate(j),
+            name: ns < 0 ? 'Planned Rest (Inserted)' : nt.n,
+            isInserted: ns < 0 && j === i,
+            isShifted: j > i,
+            isExtended: j >= ND,
+            badges: j === i ? [] : collectDayDataTags(j - 1),
+          });
+        }
+
+        return {
+          oldRows,
+          newRows,
+          oldLength: ND,
+          newLength: proposedMap.length,
+          shiftedSummary: summarizeAffectedData(i),
+        };
+      }
+
+      function applyLegacyReschedule(i) {
+        const guard = evaluateRescheduleBlock(i);
+        if (guard.blocked) {
+          showToast(guard.reason);
+          return false;
+        }
+        const beforeSummary = summarizeAffectedData(i);
+        const oldLength = ND;
+        const currentMap = axSched();
+        const map = currentMap.length
+          ? currentMap.slice()
+          : Array.from({ length: ND }, function (_, n) { return n; });
+        map.splice(i, 0, -1);
+        const pe = axPlan();
+        pe.schedMap = map;
+        axShiftSt(i);
+        ND = map.length;
+
+        lastAppliedShift = {
+          atIndex: i,
+          dateLabel: compactDate(i),
+          oldLength: oldLength,
+          newLength: ND,
+          movedData: beforeSummary,
+        };
+        return true;
+      }
+
+      /* =======================================================================
+         3. STAGE B — SOURCE-ACCURATE EXERCISE SWAP ENGINE
+            Mirrors web/js/core/body-map.js (weighted MX),
+            web/js/core/exercise-media.js (EXI, EXA, exSlug),
+            and web/js/features/swap.js (SKIP, prim, pretty, pool, candidates).
+            Note: axLib lives in IndexedDB when downloaded; not bundled in static
+            sources, so window.axLib is absent here (never fabricated).
+         ======================================================================= */
+      const MX = [
+        [/calf/i, { calves: 1 }],
+        [/pull-?up|chin-?up|lat pull/i, { back: 1, biceps: 0.8 }],
+        [/tricep|extension|skull/i, { triceps: 1 }],
+        [/overhead|shoulder press|military|lateral raise|front raise|arnold/i, { shoulders: 1, triceps: 0.5 }],
+        [/bench|chest press|floor press|\bfly\b|flye/i, { chest: 1, shoulders: 0.5, triceps: 0.6 }],
+        [/deadlift|good morning|romanian|rdl|hinge/i, { hams: 1, glutes: 0.9, back: 0.5 }],
+        [/glute kickback|donkey kick|hip thrust/i, { glutes: 1, hams: 0.5 }],
+        [/step-?up|split squat|goblet/i, { quads: 1, glutes: 0.8 }],
+        [/pike/i, { shoulders: 1, triceps: 0.7 }],
+        [/dip/i, { triceps: 1, chest: 0.5, shoulders: 0.4 }],
+        [/push-?up|push up/i, { chest: 1, shoulders: 0.7, triceps: 0.8, abs: 0.3 }],
+        [/plank|raise|crunch|climber|twist|dead bug/i, { abs: 1 }],
+        [/squat|lunge|wall sit/i, { quads: 1, glutes: 0.8 }],
+        [/bridge/i, { glutes: 1, hams: 0.7 }],
+        [/row|superman|snow angel/i, { back: 1, shoulders: 0.3 }],
+        [/curl/i, { biceps: 1 }],
+        [/burpee|bear crawl/i, { quads: 0.6, chest: 0.5, shoulders: 0.5, abs: 0.5 }],
+      ];
+
+      const MU_LABELS = {
+        chest: 'Chest', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps',
+        abs: 'Abs', back: 'Back', quads: 'Quads', glutes: 'Glutes', hams: 'Hamstrings', calves: 'Calves',
+      };
+
+      const EXI = {
+        'push-ups': 'ab', 'pike-push-ups': 'ab', 'chair-dips': 'ab', 'diamond-push-ups': 'ab',
+        'plank': 'a', 'bodyweight-squats': 'ab', 'reverse-lunges': 'abc', 'glute-bridges': 'ab',
+        'calf-raises': 'ab', 'wall-sit': 'a', 'leg-raises': 'ab', 'crunches': 'ab',
+        'mountain-climbers': 'ab', 'russian-twists': 'abc', 'dead-bug': 'abc', 'superman-hold': 'a',
+        'side-plank': 'a', 'table-rows': 'ab', 'reverse-snow-angels': 'ab', 'backpack-curls': 'ab',
+        'burpees': 'abcd', 'squat-jumps': 'abc', 'incline-push-ups': 'ab', 'bear-crawls': 'ab',
+        'plank-to-push-up': 'ab', 'cat-cow': 'ab', 'childs-pose': 'a', 'hamstring-stretch': 'a',
+        'worlds-greatest-stretch': 'abc', 'backpack-rows': 'ab', 'hip-flexor-stretch': 'a',
+      };
+
+      const EXA = {
+        'Table or towel rows': 'table-rows',
+        'Backpack bent-over row': 'backpack-rows',
+        "World's greatest stretch": 'worlds-greatest-stretch',
+        "Child's pose": 'childs-pose',
+        'Bodyweight squats': 'bodyweight-squats',
+      };
+
+      const SKIP_SWAP = /stretch|cat[- ]cow|child|pose|walk|jog|run\b|warm|cool/i;
+
+      function exSlug(n) {
+        return EXA[n] || String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      }
+
+      // Exact legacy prim(n) from swap.js using weighted MX from body-map.js
+      function prim(n) {
+        for (let q = 0; q < MX.length; q++) {
+          if (MX[q][0].test(n)) {
+            let b = null;
+            let bw = 0;
+            const weights = MX[q][1];
+            for (const m in weights) {
+              if (weights[m] > bw) {
+                bw = weights[m];
+                b = m;
+              }
+            }
+            return b;
+          }
+        }
+        return null;
+      }
+
+      // Exact legacy pretty(sl) from swap.js
+      function pretty(sl) {
+        const s = sl.replace(/-/g, ' ').replace(/\b(push|pull|sit|step|chin) ups\b/, '$1-ups');
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      // Exact legacy pool() from swap.js (eligible non-mobility, non-circuit T templates + EXI)
+      function buildLegacySwapPool() {
+        const seen = {};
+        const out = [];
+        function add(n) {
+          const key = exSlug(n);
+          if (!n || seen[key] || SKIP_SWAP.test(n)) return;
+          seen[key] = 1;
+          out.push(n);
+        }
+        for (const d in T) {
+          const t = T[d];
+          if (!t || t.m || t.c || !t.exercises) continue;
+          t.exercises.forEach(function (e) { add(e.origName); });
+        }
+        Object.keys(EXI).forEach(function (sl) { add(pretty(sl)); });
+        return out;
+      }
+
+      // Exact legacy candidates() from swap.js operating against current day (or draft) exercises
+      function getLegacySwapCandidates(exercisesList, origName) {
+        if (SKIP_SWAP.test(origName)) return { primary: null, list: [], excluded: [] };
+        const p = prim(origName);
+        if (!p) return { primary: null, list: [], excluded: [] };
+
+        const have = {};
+        const excluded = [];
+        exercisesList.forEach((item) => {
+          const activeName = item.swappedTo || item.origName;
+          const sl = exSlug(activeName);
+          have[sl] = 1;
+          excluded.push(activeName);
+        });
+        have[exSlug(origName)] = 1;
+
+        const c = buildLegacySwapPool().filter(function (x) {
+          return !have[exSlug(x)] && prim(x) === p;
+        });
+
+        // Sort pictured alternatives ahead of unpictured (exact legacy swap.js)
+        c.sort(function (a, b) {
+          return (EXI[exSlug(b)] ? 1 : 0) - (EXI[exSlug(a)] ? 1 : 0);
+        });
+
+        return { primary: p, list: c.slice(0, 6), excluded };
+      }
+
+      /* =======================================================================
+         4. STAGE C — TARGET TYPE CLASSIFICATION FOR EDIT WORKOUT
+            Distinguishes single-number, rep range, timed, per-side, circuit, mobility
+         ======================================================================= */
+      function classifyRepTarget(rawText) {
+        const s = String(rawText || '').trim();
+        if (/^\d+$/.test(s)) {
+          return {
+            kind: 'numeric',
+            badge: 'NUMERIC REPS',
+            isNumeric: true,
+            isCaution: false,
+            parsedNum: parseInt(s, 10),
+          };
+        }
+        // Detect TIMED-PER-SIDE before general TIMED and PER-SIDE patterns
+        if (/^\d+\s*(?:s|sec|min)\s*\/\s*(?:side|leg|arm|each)\b/i.test(s)) {
+          return {
+            kind: 'timed-per-side',
+            badge: 'TIMED-PER-SIDE',
+            isNumeric: false,
+            isCaution: false,
+            parsedNum: null,
+          };
+        }
+        if (/^\d+\s*(?:s|sec|min)$/i.test(s)) {
+          return {
+            kind: 'timed',
+            badge: 'TIMED',
+            isNumeric: false,
+            isCaution: false,
+            parsedNum: null,
+          };
+        }
+        if (/^\d+(?:\s*[-–]\s*\d+)?\s*\/\s*(?:side|leg|arm|each)\b/i.test(s)) {
+          return {
+            kind: 'per-side',
+            badge: 'PER-SIDE',
+            isNumeric: false,
+            isCaution: false,
+            parsedNum: null,
+          };
+        }
+        if (/^\d+\s*[-–]\s*\d+$/.test(s)) {
+          return {
+            kind: 'range',
+            badge: 'REP RANGE',
+            isNumeric: false,
+            isCaution: false,
+            parsedNum: null,
+          };
+        }
+        return {
+          kind: 'other',
+          badge: 'READ-ONLY',
+          isNumeric: false,
+          isCaution: false,
+          parsedNum: null,
+        };
+      }
+
+      /* =======================================================================
+         5. 10 REVIEWER SCENARIOS MAPPED TO REAL IN-MEMORY PLAN INDICES
+         ======================================================================= */
+      const SCENARIOS = [
+        { id: 'strength-ready', label: '1. Strength · Ready', index: 11, setup: 'clean-today' },
+        { id: 'strength-progress', label: '2. Strength · In Progress', index: 11, setup: 'progress-today' },
+        { id: 'strength-complete', label: '3. Strength · All Main Exercises Done', index: 11, setup: 'complete-today' },
+        { id: 'strength-closed', label: '4. Strength · Closed', index: 11, setup: 'closed-today' },
+        { id: 'run-day', label: '5. Running Day', index: 12, setup: 'keep' },
+        { id: 'rest-day', label: '6. Planned Rest', index: 9, setup: 'keep' },
+        { id: 'past-day', label: '7. Past Day', index: 7, setup: 'keep' },
+        { id: 'future-day', label: '8. Future Day', index: 14, setup: 'keep' },
+        { id: 'recorded-activity', label: '9. Activity Logged', index: 11, setup: 'activity-today' },
+        { id: 'active-timer', label: '10. Active Timer', index: 11, setup: 'timer-today' },
+      ];
+
+      const VIEWPORT_PRESETS = {
+        360: { w: 360, h: 800, label: '360×800 · Compact' },
+        390: { w: 390, h: 844, label: '390×844 · Primary' },
+        412: { w: 412, h: 915, label: '412×915 · Large' },
+      };
+
+      let activeScenarioId = 'strength-ready';
+      let selectedIndex = 11;
+      let activeView = 'overview';
+      let sheetOpen = true;
+      let currentVp = '390';
+      let editDraft = null;
+      let swapDraft = null;
+      // Tracks whether Swap was opened independently or as a child of Edit Workout.
+      let swapReturnView = 'overview';
+      let focusedSwapIndex = 0;
+      let pickedFinishChoice = null;
+      let toastTimer = null;
+
+      function clearDayActivity(idx) {
+        const st = axPlan().st;
+        Object.keys(st).forEach((k) => {
+          if (k.indexOf(idx + ':') === 0) delete st[k];
+        });
+        ['g', 'r', 's', 'w', 'jt', 'wk', 'x'].forEach((p) => delete st[p + idx]);
+      }
+
+      function applyScenarioSetup(scenarioId) {
+        const sc = SCENARIOS.find((s) => s.id === scenarioId) || SCENARIOS[0];
+        activeScenarioId = sc.id;
+        selectedIndex = Math.min(sc.index, ND - 1);
+        lastAppliedShift = null;
+        TM = null;
+
+        if (sc.setup === 'clean-today') {
+          clearDayActivity(11);
+        } else if (sc.setup === 'progress-today') {
+          clearDayActivity(11);
+          const st = axPlan().st;
+          st['11:e0'] = 1; st['11:e1'] = 1; st['11:e2'] = 1;
+        } else if (sc.setup === 'complete-today') {
+          clearDayActivity(11);
+          const st = axPlan().st;
+          st['11:e0'] = 1; st['11:e1'] = 1; st['11:e2'] = 1; st['11:e3'] = 1; st['11:e4'] = 1;
+        } else if (sc.setup === 'closed-today') {
+          clearDayActivity(11);
+          const st = axPlan().st;
+          st['11:e0'] = 1; st['11:e1'] = 1; st['x11'] = 2;
+        } else if (sc.setup === 'activity-today') {
+          clearDayActivity(11);
+          const st = axPlan().st;
+          st['11:e0'] = 1; st['11:e1'] = 1; st['w11'] = 1335; st['s11'] = 4120;
+        } else if (sc.setup === 'timer-today') {
+          clearDayActivity(11);
+          const st = axPlan().st;
+          st['11:e0'] = 1; st['11:e1'] = 1;
+          TM = { label: 'Workout stopwatch running', time: '12:48' };
+        }
+      }
+
+      function getDayViewModel(i) {
+        const plan = axPlan();
+        const pr = axPrefs();
+        const st = plan.st;
+        const src = axSrc(i);
+        const tpl = src < 0 ? REST_TEMPLATE : T[wdk(src)];
+        const td = todayIdx();
+        const temporal = i < td ? 'past' : i === td ? 'today' : 'future';
+        const dayEdits = plan.workoutEdits[String(i)] || {};
+        const daySwaps = plan.swaps[String(i)] || {};
+        const manualClose = st['x' + i] || 0;
+
+        const exercises = tpl.exercises.map((e, idx) => {
+          const ov = dayEdits[idx] || {};
+          const sw = daySwaps[idx] || null;
+          const targetMeta = classifyRepTarget(e.origRepsText);
+          // Matches legacy items(i): set overrides are ignored when t.c (circuit) or e[1] === 0 (mobility)
+          const canEditSets = !tpl.c && !tpl.m && e.sets > 0;
+          const hasRepsOverride = Number.isFinite(ov.reps);
+          const setsVal = (canEditSets && Number.isFinite(ov.sets)) ? ov.sets : e.sets;
+          const repsVal = hasRepsOverride ? ov.reps : targetMeta.parsedNum;
+          const displayReps = hasRepsOverride ? String(ov.reps) : e.origRepsText;
+          return {
+            origName: e.origName,
+            baseSets: e.sets,
+            canEditSets,
+            sets: setsVal,
+            reps: repsVal,
+            hasRepsOverride,
+            displayReps,
+            origRepsText: e.origRepsText,
+            targetMeta,
+            swappedTo: sw ? sw.to : null,
+          };
+        });
+
+        let checkedCount = 0;
+        exercises.forEach((_, idx) => {
+          if (st[i + ':e' + idx]) checkedCount++;
+        });
+
+        const hasActivity = hasRecordedActivityLegacy(i);
+        const isRunComplete = tpl.sessionKind === 'run' && Boolean(st[i + ':j']);
+        const isStrengthComplete = tpl.sessionKind === 'strength' && exercises.length > 0 && checkedCount >= exercises.length;
+
+        let status = 'ready';
+        if (manualClose === 2) status = 'closed';
+        else if (manualClose === 1 || tpl.sessionKind === 'rest' || src < 0) status = 'rest';
+        else if (isRunComplete) status = 'complete';
+        else if (isStrengthComplete) status = 'complete';
+        else if (checkedCount > 0 || hasActivity) status = 'in-progress';
+
+        let recordedSummary = null;
+        if (st['w' + i] || st['s' + i]) {
+          const mins = st['w' + i] ? Math.floor(st['w' + i] / 60) + ':' + String(st['w' + i] % 60).padStart(2, '0') : null;
+          recordedSummary = (checkedCount ? checkedCount + ' exercises ticked · ' : '') +
+            (mins ? mins + ' logged' : '') +
+            (st['s' + i] ? ' · ' + st['s' + i].toLocaleString() + ' steps' : '');
+        }
+
+        const soreMuscles = Object.keys(pr.sore || {}).filter((m) => Boolean(pr.sore[m]));
+        const runLvl = currentRunLevel();
+        const hasEdits = Object.keys(dayEdits).length > 0;
+        const hasSwaps = Object.keys(daySwaps).some((k) => Boolean(daySwaps[k] && daySwaps[k].to));
+
+        const ctaLabel = tpl.sessionKind === 'run'
+          ? (TM && i === td
+              ? 'RETURN TO RUN'
+              : status === 'complete' || status === 'closed'
+                ? 'REVIEW RUN'
+                : status === 'in-progress'
+                  ? 'CONTINUE RUN'
+                  : temporal === 'future'
+                    ? 'PREVIEW RUN'
+                    : 'START RUN')
+          : tpl.sessionKind === 'rest'
+            ? 'VIEW RECOVERY'
+            : TM && i === td
+              ? 'RETURN TO SESSION'
+              : status === 'complete' || status === 'closed'
+                ? 'REVIEW WORKOUT'
+                : status === 'in-progress'
+                  ? 'CONTINUE WORKOUT'
+                  : temporal === 'future'
+                    ? 'PREVIEW WORKOUT'
+                    : 'START WORKOUT';
+
+        return {
+          index: i,
+          srcIndex: src,
+          shortDate: shortDate(i),
+          compactDate: compactDate(i),
+          fullDate: fullDate(i),
+          weekNum: Math.floor(i / 7) + 1,
+          dayNum: i + 1,
+          totalDays: ND,
+          temporal,
+          sessionKind: tpl.sessionKind,
+          isMobility: Boolean(tpl.m),
+          circuitRounds: tpl.c || 0,
+          isInsertedRest: src < 0,
+          title: tpl.title,
+          name: tpl.n,
+          typeLabel: tpl.typeLabel,
+          durationText: tpl.durationText,
+          runMetrics: tpl.runMetrics ? { ...tpl.runMetrics, level: 'LEVEL ' + runLvl } : null,
+          summary: tpl.s,
+          status,
+          manualClose,
+          checkedCount,
+          hasRecordedActivity: hasActivity,
+          recordedSummary,
+          activeTimer: i === td ? TM : null,
+          legsLoadedTip: temporal === 'today' && (checkedCount > 0 || soreMuscles.length > 0),
+          soreMuscles,
+          runLevel: runLvl,
+          soreRecordDay: pr.lrd,
+          edited: hasEdits,
+          hasSwaps,
+          exercises,
+          ctaLabel,
+        };
+      }
+
+      function isScheduledTrainingSession(day) {
+        if (!day) return false;
+        return day.sessionKind !== 'rest' && day.manualClose !== 1 && !day.isInsertedRest;
+      }
+
+      function isConcludedTrainingSession(day) {
+        if (!isScheduledTrainingSession(day)) return false;
+        return day.status === 'complete' || day.manualClose === 2;
+      }
+
+      function computeWeekProgressMetrics(weekIndex, totalDays) {
+        const len = Number.isFinite(totalDays) ? Math.max(0, totalDays) : ND;
+        const safeWeek = Math.max(0, Math.floor(weekIndex || 0));
+        const weekStart = safeWeek * 7;
+        const weekEnd = Math.min(len, weekStart + 7);
+        let concluded = 0;
+        let scheduled = 0;
+        for (let i = weekStart; i < weekEnd; i++) {
+          const d = getDayViewModel(i);
+          if (isScheduledTrainingSession(d)) {
+            scheduled++;
+            if (isConcludedTrainingSession(d)) concluded++;
+          }
+        }
+        const pct = scheduled > 0 ? Math.round((concluded / scheduled) * 100) : 0;
+        return {
+          weekIndex: safeWeek,
+          weekStart,
+          weekEnd,
+          concluded,
+          scheduled,
+          pct,
+          label: concluded + '/' + scheduled,
+        };
+      }
+
+      function computeProgrammeProgressMetrics(totalDays) {
+        const len = Number.isFinite(totalDays) ? Math.max(0, totalDays) : ND;
+        let concluded = 0;
+        let scheduled = 0;
+        for (let i = 0; i < len; i++) {
+          const d = getDayViewModel(i);
+          if (isScheduledTrainingSession(d)) {
+            scheduled++;
+            if (isConcludedTrainingSession(d)) concluded++;
+          }
+        }
+        const pct = scheduled > 0 ? Math.round((concluded / scheduled) * 100) : 0;
+        return {
+          concluded,
+          scheduled,
+          pct,
+          label: pct + '%',
+        };
+      }
+
+      function currentDay() { return getDayViewModel(selectedIndex); }
+
+      function getCapabilities(day) {
+        const canEdit = day.sessionKind === 'strength' && day.exercises.length > 0 && !day.isInsertedRest;
+        const canSwap = day.sessionKind === 'strength' && day.exercises.length > 0 && !day.isInsertedRest && !day.isMobility && !day.circuitRounds;
+        const reschGuard = evaluateRescheduleBlock(day.index);
+        const canFinishOrReopen = day.index <= todayIdx() && todayIdx() >= 0;
+        const isManuallyClosed = day.manualClose === 1 || day.manualClose === 2;
+
+        return {
+          canEdit,
+          canSwap,
+          reschGuard,
+          rescheduleBlockedReason: reschGuard.reason,
+          canReschedule: !reschGuard.blocked,
+          canFinishOrReopen,
+          isManuallyClosed,
+        };
+      }
+
+      function getStatusDisplay(day) {
+        if (day.activeTimer) return { text: 'ACTIVE TIMER', pillClass: 'is-live' };
+        if (day.manualClose === 2) return { text: 'CLOSED', pillClass: 'is-closed' };
+        if (day.manualClose === 1) return { text: 'REST', pillClass: 'is-closed' };
+        if (day.sessionKind === 'rest') return { text: day.isInsertedRest ? 'INSERTED REST' : 'REST', pillClass: 'is-closed' };
+        if (day.status === 'complete') {
+          return {
+            text: day.sessionKind === 'run' ? 'RUN COMPLETE' : 'ALL MAIN EXERCISES DONE',
+            pillClass: 'is-complete',
+          };
+        }
+        if (day.status === 'in-progress') return { text: 'IN PROGRESS', pillClass: '' };
+        return { text: day.temporal === 'today' ? 'TODAY · READY' : 'READY', pillClass: '' };
+      }
+
+      /* =======================================================================
+         6. RENDER UNDERLYING V03 PLAN RHYTHM (Preserved V06.1A.1)
+         ======================================================================= */
+      function renderPlanRhythm() {
+        const grid = document.getElementById('rhythmGrid');
+        const svg = document.getElementById('rhythmRouteSvg');
+        const td = todayIdx();
+        const activeWeek = Math.floor(selectedIndex / 7);
+        const totalWeeks = Math.ceil(ND / 7);
+        const weekStart = activeWeek * 7;
+        const weekEnd = Math.min(ND, weekStart + 7);
+
+        document.getElementById('planIdentityKicker').textContent = `THE ROUTINE · ${ND} DAYS`;
+        document.getElementById('planWeeksNumeral').textContent = String(totalWeeks);
+        document.getElementById('progressWeekLabel').textContent = `WEEK 0${activeWeek + 1} OF 0${totalWeeks}`;
+        document.getElementById('progressDateRange').textContent = `${dl(weekStart).toUpperCase()} – ${dl(weekEnd - 1).toUpperCase()}`;
+        const weekProgress = computeWeekProgressMetrics(activeWeek, ND);
+        const programmeProgress = computeProgrammeProgressMetrics(ND);
+        document.getElementById('metricPlanDays').textContent = String(ND);
+        document.getElementById('metricWeekRange').textContent = weekProgress.label;
+        document.getElementById('metricPct').innerHTML = `<span class="variant-c">${programmeProgress.label}</span>`;
+        document.getElementById('rhythmHeading').textContent = `WEEK 0${activeWeek + 1} RHYTHM`;
+        document.getElementById('rhythmMeta').textContent = `${ND} DAYS TOTAL · TAP ANY DAY`;
+
+        const segEl = document.getElementById('weekSegments');
+        segEl.style.gridTemplateColumns = `repeat(${totalWeeks}, minmax(0, 1fr))`;
+        let segHtml = '';
+        for (let w = 0; w < totalWeeks; w++) {
+          const cls = w < activeWeek ? 'done' : w === activeWeek ? 'current' : 'upcoming';
+          segHtml += `<div class="week-pill ${cls} tabular"><span>W${w + 1}${w < activeWeek ? ' ✓' : ''}</span>${w === activeWeek ? '<span class="week-pill-dot" aria-hidden="true"></span>' : ''}</div>`;
+        }
+        segEl.innerHTML = segHtml;
+
+        grid.innerHTML = '';
+        const points = [];
+        const colsCount = weekEnd - weekStart;
+        grid.style.gridTemplateColumns = `repeat(${colsCount}, minmax(0, 1fr))`;
+        svg.setAttribute('viewBox', `0 0 ${colsCount * 100} 64`);
+
+        for (let i = weekStart; i < weekEnd; i++) {
+          const localIdx = i - weekStart;
+          const src = axSrc(i);
+          const tpl = src < 0 ? REST_TEMPLATE : T[wdk(src)];
+          const isSel = i === selectedIndex;
+          const isToday = i === td;
+          const isRest = tpl.sessionKind === 'rest' || axPlan().st['x' + i] === 1;
+          const status = isRest ? 'rest' : isToday ? 'today' : i < td ? 'done' : 'upcoming';
+          const dur = isRest ? 0 : tpl.dur;
+          const h = dur === 0 ? 8 : Math.round(20 + ((dur - 25) / 15) * 24);
+          const nodeY = 64 - (4 + h + 9);
+          points.push({ x: localIdx * 100 + 50, y: nodeY, dayIdx: i });
+
+          const dObj = dt(i);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.role = 'tab';
+          btn.setAttribute('aria-selected', String(isSel));
+          btn.className = `day-col ${isSel ? 'is-selected' : ''} ${isToday ? 'is-today' : ''} ${isRest ? 'is-rest' : ''}`;
+          btn.innerHTML = `
+            <div class="day-elevation-stage">
+              <span class="day-node ${status}" style="top:${nodeY}px;" aria-hidden="true"></span>
+              <div class="day-bar ${status}" style="height:${h}px;"></div>
+            </div>
+            <span class="day-dow">${DN[dObj.getDay()]}</span>
+            <span class="day-num font-display tabular">${dObj.getDate()}</span>
+            <span class="day-cat">${tpl.cat}</span>
+            <span class="day-state-underline" aria-hidden="true"></span>
+          `;
+
+          btn.addEventListener('click', () => {
+            selectedIndex = i;
+            lastAppliedShift = null;
+            editDraft = null;
+            swapDraft = null;
+            setSubView('overview');
+            setSheetOpen(true, false);
+          });
+          grid.appendChild(btn);
+        }
+
+        let paths = '';
+        for (let k = 0; k < points.length - 1; k++) {
+          const p0 = points[k];
+          const p1 = points[k + 1];
+          const mx = (p0.x + p1.x) / 2;
+          const d = `M ${p0.x} ${p0.y} C ${mx} ${p0.y}, ${mx} ${p1.y}, ${p1.x} ${p1.y}`;
+          if (p1.dayIdx < td) paths += `<path d="${d}" stroke="#1F3B30" stroke-opacity="0.5" stroke-width="1.7" vector-effect="non-scaling-stroke" />`;
+          else if (p1.dayIdx === td) paths += `<path d="${d}" stroke="#C97855" stroke-opacity="0.88" stroke-width="2" vector-effect="non-scaling-stroke" />`;
+          else paths += `<path d="${d}" stroke="#1F3B30" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="3.5 4.5" vector-effect="non-scaling-stroke" />`;
+        }
+        svg.innerHTML = paths;
+
+        const day = currentDay();
+        const st = getStatusDisplay(day);
+        document.getElementById('planDateMeta').textContent = `${day.fullDate} · WEEK 0${day.weekNum} · DAY ${day.dayNum} / ${day.totalDays}`;
+        document.getElementById('planStatusPill').textContent = st.text;
+        document.getElementById('planTitle').innerHTML = `<span class="variant-c">${day.title}</span>`;
+        document.getElementById('planCategoryPill').textContent = day.typeLabel;
+        document.getElementById('planFacts').textContent =
+          day.exercises.length ? `${day.durationText} · ${day.exercises.length} EXERCISES` : day.durationText;
+        document.getElementById('planSummary').textContent = day.summary;
+      }
+
+      /* =======================================================================
+         7. RENDER OVERVIEW (Preserved V06 design)
+         ======================================================================= */
+      function renderOverview() {
+        const day = currentDay();
+        const caps = getCapabilities(day);
+        const st = getStatusDisplay(day);
+
+        document.getElementById('overviewHeaderDate').textContent = day.shortDate;
+        renderPlanRhythm();
+
+        const heroSlot = document.getElementById('overviewHeroSlot');
+
+        if (day.sessionKind === 'run') {
+          heroSlot.innerHTML = `
+            <article class="day-hero-run" aria-label="Selected running session">
+              <svg class="run-contours-svg" viewBox="0 0 210 118" fill="none" aria-hidden="true">
+                <g stroke="#1F3B30" stroke-width="1">
+                  <path d="M50 118 C82 90, 114 96, 142 66 C166 40, 184 26, 212 10" stroke-opacity="0.16" />
+                  <path d="M74 118 C106 94, 134 100, 162 72 C182 52, 198 38, 216 26" stroke-opacity="0.12" />
+                  <path d="M102 118 C132 98, 158 104, 184 80 C198 66, 208 56, 220 46" stroke-opacity="0.10" />
+                </g>
+              </svg>
+              <div class="day-hero-inner">
+                <div class="hero-meta-row">
+                  <div class="hero-kicker">
+                    <span class="terra-bar-v" aria-hidden="true"></span>
+                    <span class="run-kicker-text tabular">WEEK ${day.weekNum} · DAY ${day.dayNum} / ${day.totalDays} · ${day.fullDate}</span>
+                  </div>
+                  <span class="run-status-pill">${st.text}</span>
+                </div>
+                <div class="run-title-stage">
+                  <h3 class="run-hero-title font-display"><span class="variant-c">${day.title}</span></h3>
+                  <svg class="run-depth-c-svg" viewBox="0 0 320 74" fill="none" aria-hidden="true">
+                    <path d="M14 58 C64 56, 86 24, 146 32 C196 38, 224 14, 294 12" stroke="#646E65" stroke-width="3.6" stroke-linecap="round" />
+                    <path d="M14 58 C64 56, 86 24, 146 32 C196 38, 224 14, 294 12" stroke="#DCE5D7" stroke-width="2" stroke-linecap="round" />
+                    <circle cx="14" cy="58" r="4.6" fill="#646E65" stroke="#FFFEFA" stroke-width="2" />
+                    <circle cx="112" cy="31" r="5" fill="#C97855" stroke="#FFFEFA" stroke-width="2.2" />
+                    <circle cx="212" cy="24" r="5" fill="#C97855" stroke="#FFFEFA" stroke-width="2.2" />
+                    <g transform="translate(294, 8)">
+                      <path d="M0 -10 C-3.8 -10, -6.8 -7, -6.8 -3.4 C-6.8 0.8, 0 5.8, 0 5.8 C0 5.8, 6.8 0.8, 6.8 -3.4 C6.8 -7, 3.8 -10, 0 -10 Z" fill="#C97855" stroke="#FFFEFA" stroke-width="1.3" />
+                      <circle cx="0" cy="-3.6" r="2" fill="#FFFEFA" />
+                    </g>
+                  </svg>
+                </div>
+                <div class="run-metrics-strip">
+                  <div class="run-metric-col">
+                    <span class="run-metric-val font-display tabular">${day.runMetrics.dist}</span>
+                    <span class="run-metric-lab">Plan Target</span>
+                  </div>
+                  <div class="run-metric-col">
+                    <span class="run-metric-val font-display tabular">${day.runMetrics.pace}</span>
+                    <span class="run-metric-lab">Structure</span>
+                  </div>
+                  <div class="run-metric-col">
+                    <span class="run-metric-val font-display tabular">${day.runMetrics.level}</span>
+                    <span class="run-metric-lab">Run Level</span>
+                  </div>
+                </div>
+                <button id="overviewPrimaryCta" type="button" class="run-cta-btn">
+                  <span class="hero-cta-label">${day.ctaLabel}</span>
+                  <span class="cta-arrow-circle" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+                      <path d="M3.5 9H14.5M14.5 9L9.8 4.3M14.5 9L9.8 13.7" stroke="#FFFEFA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            </article>
+          `;
+        } else if (day.sessionKind === 'rest' || day.manualClose === 1) {
+          const isManual = day.manualClose === 1;
+          heroSlot.innerHTML = `
+            <article class="day-hero-rest" aria-label="Selected rest day">
+              <div class="hero-meta-row">
+                <div class="hero-kicker">
+                  <span class="terra-bar-v" aria-hidden="true"></span>
+                  <span class="run-kicker-text tabular">WEEK ${day.weekNum} · DAY ${day.dayNum} / ${day.totalDays} · ${day.fullDate}</span>
+                </div>
+                <span class="run-status-pill">${day.isInsertedRest ? 'INSERTED REST' : isManual ? 'REST (MANUAL)' : 'REST DAY'}</span>
+              </div>
+              <h3 class="rest-serif-title font-serif-accent">${day.isInsertedRest ? 'Inserted Recovery' : isManual ? 'Rest Day Saved' : 'Planned Recovery'}</h3>
+              <span class="terra-dash-h" style="margin-top:8px;" aria-hidden="true"></span>
+              <p class="rest-copy">
+                ${day.isInsertedRest
+                  ? 'A rest day was inserted here via Reschedule. The previous workout and all following sessions were moved forward by one day.'
+                  : isManual
+                    ? `Training paused for this day (x=1) while keeping your streak. Existing checked ticks (${day.checkedCount}) remain preserved.${day.soreMuscles.length ? ` Lower-body soreness logged (${day.soreMuscles.join(', ')}) · Next run: ${RUN_LEVEL_LABELS[day.runLevel]}.` : ''}`
+                    : 'No strength workout scheduled today. Recovery keeps your routine sustainable — small walks or light stretching are optional.'}
+              </p>
+            </article>
+          `;
+        } else {
+          const totalEx = day.exercises.length;
+          const pct = totalEx ? Math.round((day.checkedCount / totalEx) * 100) : 0;
+          const swappedCount = day.exercises.filter((e) => e.swappedTo).length;
+
+          heroSlot.innerHTML = `
+            <article class="day-hero-strength" aria-label="Selected strength session">
+              <svg class="day-hero-depth-b" viewBox="0 0 146 170" fill="none" aria-hidden="true">
+                <text x="136" y="148" text-anchor="end" fill="#DCE5D7" fill-opacity="0.08" font-family="'Big Shoulders Display', sans-serif" font-weight="900" font-size="168">${String(day.dayNum).padStart(2, '0')}</text>
+              </svg>
+              <svg class="day-hero-contours" viewBox="0 0 210 240" preserveAspectRatio="xMaxYMid slice" fill="none" aria-hidden="true">
+                <g stroke="#DCE5D7" stroke-width="1">
+                  <path d="M84 -10 C106 30, 72 68, 108 108 C142 148, 114 196, 170 232" stroke-opacity="0.13" />
+                  <path d="M114 -10 C136 34, 100 74, 136 114 C170 154, 146 200, 198 238" stroke-opacity="0.19" />
+                  <path d="M146 -10 C168 38, 132 80, 166 120 C196 156, 178 196, 218 228" stroke-opacity="0.22" />
+                </g>
+              </svg>
+              <div class="day-hero-inner">
+                <div class="hero-meta-row">
+                  <div class="hero-kicker">
+                    <span class="terra-bar-v" aria-hidden="true"></span>
+                    <span class="hero-kicker-text tabular">WEEK ${day.weekNum} · DAY ${day.dayNum} / ${day.totalDays} · ${day.shortDate}</span>
+                  </div>
+                  <span class="hero-status-pill ${st.pillClass}">
+                    <span class="hero-status-dot" aria-hidden="true"></span>
+                    <span>${st.text}</span>
+                  </span>
+                </div>
+                <h3 class="day-hero-title font-display"><span class="variant-c">${day.title}</span></h3>
+                <div class="day-hero-facts">
+                  <span class="hero-type-tag">${day.typeLabel}</span>
+                  <span class="hero-facts-copy tabular">${day.durationText} · ${totalEx} EXERCISES${swappedCount ? ` · ${swappedCount} SWAPPED` : ''}</span>
+                </div>
+                ${day.activeTimer ? `
+                  <div class="active-timer-notice">
+                    <span>${day.activeTimer.label}</span>
+                    <span class="timer-readout tabular">${day.activeTimer.time}</span>
+                  </div>
+                ` : ''}
+                <div class="hero-progress-wrap">
+                  <div class="hero-progress-top">
+                    <span>${day.recordedSummary || (day.manualClose === 2 ? 'Manually closed (x=2) · ticks preserved' : day.checkedCount === totalEx ? 'All exercises completed' : day.checkedCount > 0 ? 'Session in progress' : 'Ready when you are')}</span>
+                    <span class="tabular">${day.checkedCount} / ${totalEx}</span>
+                  </div>
+                  <div class="hero-progress-track">
+                    <div class="hero-progress-fill ${day.checkedCount === totalEx ? 'is-complete' : ''}" style="width:${pct}%;"></div>
+                  </div>
+                </div>
+                <button id="overviewPrimaryCta" type="button" class="hero-cta-btn">
+                  <span class="hero-cta-label">${day.ctaLabel}</span>
+                  <span class="cta-arrow-circle" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+                      <path d="M3.5 9H14.5M14.5 9L9.8 4.3M14.5 9L9.8 13.7" stroke="#FFFEFA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            </article>
+          `;
+        }
+
+        const primaryCta = document.getElementById('overviewPrimaryCta');
+        if (primaryCta) {
+          primaryCta.addEventListener('click', () => {
+            showToast(`${day.ctaLabel} — workout execution belongs to the Train flow (prototype only).`);
+          });
+        }
+
+        const actionsSlot = document.getElementById('overviewActionsSlot');
+        const swappedCount = day.exercises.filter((e) => e.swappedTo).length;
+        const rows = [];
+
+        if (caps.canEdit) {
+          rows.push(`
+            <button type="button" class="action-row" data-go="edit">
+              <div class="action-row-left">
+                <span class="action-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
+                    <path d="M4 6H12M16 6H17M4 14H6M10 14H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                    <circle cx="14" cy="6" r="2" stroke="currentColor" stroke-width="1.5" />
+                    <circle cx="8" cy="14" r="2" stroke="currentColor" stroke-width="1.5" />
+                  </svg>
+                </span>
+                <div class="action-copy">
+                  <span class="action-title-line">
+                    <span class="action-title">Edit Workout</span>
+                    ${day.edited ? '<span class="action-badge">EDITED</span>' : ''}
+                  </span>
+                  <span class="action-desc">Adjust sets (1–10) and reps (1–50) for this day only</span>
+                </div>
+              </div>
+              <svg class="action-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          `);
+        }
+
+        if (caps.canSwap) {
+          rows.push(`
+            <button type="button" class="action-row" data-go="swap">
+              <div class="action-row-left">
+                <span class="action-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
+                    <path d="M4.5 7.5H15.5M15.5 7.5L12.5 4.5M15.5 7.5L12.5 10.5M15.5 13H4.5M4.5 13L7.5 10M4.5 13L7.5 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <div class="action-copy">
+                  <span class="action-title-line">
+                    <span class="action-title">Swap Exercise</span>
+                    ${swappedCount ? `<span class="action-badge">${swappedCount} SWAPPED</span>` : ''}
+                  </span>
+                  <span class="action-desc">Weighted MX primary-muscle alternatives from built-in pool</span>
+                </div>
+              </div>
+              <svg class="action-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          `);
+        } else {
+          rows.push(`
+            <div class="action-row is-disabled" aria-disabled="true">
+              <div class="action-row-left">
+                <span class="action-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
+                    <path d="M4 6H12M16 6H17M4 14H6M10 14H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                    <circle cx="14" cy="6" r="2" stroke="currentColor" stroke-width="1.5" />
+                    <circle cx="8" cy="14" r="2" stroke="currentColor" stroke-width="1.5" />
+                  </svg>
+                </span>
+                <div class="action-copy">
+                  <span class="action-title-line">
+                    <span class="action-title">Edit &amp; Swap Exercises</span>
+                    <span class="action-badge is-blocked">NOT APPLICABLE</span>
+                  </span>
+                  <span class="action-desc">${day.sessionKind === 'run' ? 'Running days do not have strength set overrides or exercise swaps' : 'Rest days have no scheduled exercises to edit or swap'}</span>
+                </div>
+              </div>
+            </div>
+          `);
+        }
+
+        const reschBadge = day.isInsertedRest
+          ? '<span class="action-badge">REST INSERTED</span>'
+          : caps.canReschedule
+            ? ''
+            : '<span class="action-badge is-blocked">BLOCKED</span>';
+
+        rows.push(`
+          <button type="button" class="action-row ${caps.canReschedule ? '' : 'is-disabled'}" data-go="reschedule">
+            <div class="action-row-left">
+              <span class="action-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
+                  <rect x="3.5" y="4.5" width="13" height="12" rx="2.5" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M7 2.8V5.8M13 2.8V5.8M3.8 8.5H16.2M8 12.2H12.5M12.5 12.2L10.8 10.5M12.5 12.2L10.8 13.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <div class="action-copy">
+                <span class="action-title-line">
+                  <span class="action-title">Reschedule Day</span>
+                  ${reschBadge}
+                </span>
+                <span class="action-desc">${caps.canReschedule ? 'Insert a rest day and shift following sessions +1 day' : caps.rescheduleBlockedReason}</span>
+              </div>
+            </div>
+            <svg class="action-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        `);
+
+        actionsSlot.innerHTML = `
+          <div class="group-eyebrow">
+            <span class="terra-bar-v" style="height:10px;" aria-hidden="true"></span>
+            <span class="group-eyebrow-text">ADJUST THIS DAY</span>
+            <span class="group-eyebrow-rule" aria-hidden="true"></span>
+          </div>
+          <div class="action-list-surface">${rows.join('')}</div>
+        `;
+
+        const closureSlot = document.getElementById('overviewClosureSlot');
+        const closureTitle = caps.isManuallyClosed ? 'Reopen Day' : 'Finish Day';
+        const closureDesc = !caps.canFinishOrReopen
+          ? 'Available once this day arrives — future days cannot be closed early'
+          : caps.isManuallyClosed
+            ? 'Clear manual closure (x) without erasing checked exercises or soreness flags'
+            : 'Mark as rest day, close with what you did, or log sore legs & ease next run';
+
+        closureSlot.innerHTML = `
+          <div class="action-section">
+            <div class="group-eyebrow">
+              <span class="group-eyebrow-text is-muted">DAY STATUS</span>
+              <span class="group-eyebrow-rule" aria-hidden="true"></span>
+            </div>
+            <button type="button" class="closure-card ${caps.canFinishOrReopen ? '' : 'is-disabled'}" data-go="finish">
+              <div class="action-row-left">
+                <span class="action-icon ${caps.canFinishOrReopen ? 'is-forest' : ''}" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    ${caps.isManuallyClosed
+                      ? '<path d="M4.5 10A5.5 5.5 0 1 1 6.2 14M4.5 10V6.5M4.5 10H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />'
+                      : '<path d="M4.5 10.5L8.2 14.2L15.8 6.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />'}
+                  </svg>
+                </span>
+                <div class="action-copy">
+                  <span class="action-title-line">
+                    <span class="action-title">${closureTitle}</span>
+                    ${!caps.canFinishOrReopen ? '<span class="action-badge is-blocked">FUTURE DAY</span>' : ''}
+                    ${day.soreMuscles.length ? '<span class="action-badge is-warn">LEGS SORE</span>' : ''}
+                  </span>
+                  <span class="action-desc">${closureDesc}</span>
+                </div>
+              </div>
+              <svg class="action-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        `;
+
+        document.querySelectorAll('[data-go]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-go');
+            if (target === 'edit') initEditDraft(day);
+            if (target === 'swap') { swapReturnView = 'overview'; initSwapDraft(day); }
+            if (target === 'finish') pickedFinishChoice = null;
+            if (target === 'reschedule') lastAppliedShift = null;
+            setSubView(target);
+          });
+        });
+      }
+
+      /* =======================================================================
+         8. STAGE C — SUB-VIEW 2: EDIT WORKOUT (TARGET TYPES + 48px TOUCH TARGETS)
+         ======================================================================= */
+      function initEditDraft(day) {
+        editDraft = day.exercises.map((e) => {
+          const isNumeric = e.targetMeta.isNumeric;
+          const legacyOverrideReps = (!isNumeric && e.hasRepsOverride) ? e.reps : null;
+          const numericReps = isNumeric
+            ? (e.hasRepsOverride ? e.reps : e.targetMeta.parsedNum)
+            : null;
+          return {
+            origName: e.origName,
+            swappedTo: e.swappedTo,
+            baseSets: e.baseSets,
+            canEditSets: e.canEditSets,
+            origRepsText: e.origRepsText,
+            targetMeta: e.targetMeta,
+            sets: e.sets,
+            reps: numericReps,
+            legacyOverrideReps,
+            restoreOriginal: false,
+            setsDirty: e.canEditSets && (e.sets !== e.baseSets),
+            repsDirty: isNumeric && (numericReps !== e.targetMeta.parsedNum),
+          };
+        });
+      }
+
+      function renderEditView() {
+        const day = currentDay();
+        const caps = getCapabilities(day);
+        const container = document.getElementById('viewEdit');
+        const footer = document.getElementById('editFooter');
+
+        if (!caps.canEdit) {
+          footer.hidden = true;
+          container.innerHTML = `
+            <div class="blocked-state-card">
+              <h3 class="blocked-title">No strength sets to edit</h3>
+              <p class="blocked-copy">
+                ${day.sessionKind === 'run'
+                  ? 'Running days do not use per-exercise set/rep overrides. Standard set controls apply only to strength sessions.'
+                  : 'This is a planned rest day with no scheduled exercises.'}
+              </p>
+              <button type="button" class="btn-quiet" id="editBackBlocked">BACK TO DAY ACTIONS</button>
+            </div>
+          `;
+          document.getElementById('editBackBlocked').addEventListener('click', () => setSubView('overview'));
+          return;
+        }
+
+        if (!editDraft || editDraft.length !== day.exercises.length) {
+          initEditDraft(day);
+        }
+
+        footer.hidden = false;
+
+        const cardsHtml = editDraft.map((ex, idx) => {
+          const displayName = ex.swappedTo || ex.origName;
+          const tm = ex.targetMeta;
+          const hasActiveLegacyOverride = !tm.isNumeric && ex.legacyOverrideReps !== null && !ex.restoreOriginal;
+          const isRestoredInDraft = !tm.isNumeric && ex.legacyOverrideReps !== null && ex.restoreOriginal;
+
+          const baseSummary = ex.canEditSets
+            ? `Original: ${ex.baseSets} × ${ex.origRepsText}`
+            : `Original: ${ex.origRepsText}`;
+
+          const setsBoxHtml = ex.canEditSets ? `
+            <div class="stepper-box">
+              <span class="stepper-label"><span>Sets (1–10)</span><span>Base ${ex.baseSets}</span></span>
+              <div class="stepper-controls">
+                <button type="button" class="step-btn" data-step="sets" data-idx="${idx}" data-delta="-1" ${ex.sets <= 1 ? 'disabled' : ''} aria-label="Decrease sets for ${displayName}">−</button>
+                <span class="step-val tabular">${ex.sets}</span>
+                <button type="button" class="step-btn" data-step="sets" data-idx="${idx}" data-delta="1" ${ex.sets >= 10 ? 'disabled' : ''} aria-label="Increase sets for ${displayName}">+</button>
+              </div>
+            </div>
+          ` : '';
+
+          const targetBoxHtml = tm.isNumeric ? `
+            <div class="stepper-box">
+              <span class="stepper-label"><span>Reps (1–50)</span><span>Base ${ex.origRepsText}</span></span>
+              <div class="stepper-controls">
+                <button type="button" class="step-btn" data-step="reps" data-idx="${idx}" data-delta="-1" ${ex.reps <= 1 ? 'disabled' : ''} aria-label="Decrease reps for ${displayName}">−</button>
+                <span class="step-val tabular">${ex.reps}</span>
+                <button type="button" class="step-btn" data-step="reps" data-idx="${idx}" data-delta="1" ${ex.reps >= 50 ? 'disabled' : ''} aria-label="Increase reps for ${displayName}">+</button>
+              </div>
+            </div>
+          ` : `
+            <div class="stepper-box is-readonly">
+              <span class="stepper-label"><span>Target</span><span>Read-only</span></span>
+              <div class="readonly-target-val tabular">${hasActiveLegacyOverride ? ex.legacyOverrideReps : ex.origRepsText}</div>
+            </div>
+          `;
+
+          const gridClass = ex.canEditSets ? 'stepper-grid' : 'stepper-grid is-single';
+
+          const legacyBoxHtml = hasActiveLegacyOverride ? `
+            <div class="legacy-override-box">
+              <span><strong>Legacy numeric override: ${ex.legacyOverrideReps}</strong> (replaces ${ex.origRepsText})</span>
+              <button type="button" class="restore-orig-btn" data-restore-orig="${idx}">Restore Original</button>
+            </div>
+          ` : isRestoredInDraft ? `
+            <p class="parse-caveat"><strong>Original target restored in draft:</strong> ${ex.origRepsText} — save workout changes to commit.</p>
+          ` : '';
+
+          return `
+            <article class="edit-ex-card">
+              <div class="edit-ex-top">
+                <div class="edit-ex-title-wrap">
+                  <h4 class="edit-ex-name">${displayName}</h4>
+                  <span class="edit-ex-meta">
+                    ${ex.swappedTo ? `Swapped in for ${ex.origName} · ` : ''}${baseSummary}
+                  </span>
+                  <div class="target-type-row">
+                    <span class="target-type-pill">${tm.badge}</span>
+                    ${hasActiveLegacyOverride ? '<span class="target-type-pill is-caution">LEGACY OVERRIDE</span>' : ''}
+                    ${isRestoredInDraft ? '<span class="target-type-pill">RESTORED IN DRAFT</span>' : ''}
+                  </div>
+                </div>
+                ${caps.canSwap ? `<button type="button" class="inline-swap-chip" data-jump-swap="${idx}" aria-label="Swap ${displayName}">Swap</button>` : ''}
+              </div>
+
+              <div class="${gridClass}">
+                ${setsBoxHtml}
+                ${targetBoxHtml}
+              </div>
+
+              ${legacyBoxHtml}
+            </article>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="calm-info-banner">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" style="flex-shrink:0;margin-top:1px;">
+              <circle cx="10" cy="10" r="7.5" stroke="#1F3B30" stroke-width="1.5" />
+              <path d="M10 6.5V10.5M10 13.4H10.01" stroke="#1F3B30" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <span>Edits apply to <strong>${day.shortDate} only</strong> (draft until Save). Numeric bounds from <code>state.js</code>: Sets 1–10, Reps 1–50. Non-numeric targets stay read-only to preserve exact formatting.</span>
+          </div>
+          <div class="edit-exercise-list">${cardsHtml}</div>
+        `;
+
+        container.querySelectorAll('[data-step]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-idx'));
+            const field = btn.getAttribute('data-step');
+            const delta = Number(btn.getAttribute('data-delta'));
+            const ex = editDraft[idx];
+            if (field === 'sets') {
+              if (!ex.canEditSets) return;
+              ex.sets = Math.max(1, Math.min(10, ex.sets + delta));
+              ex.setsDirty = ex.sets !== ex.baseSets;
+            } else if (field === 'reps') {
+              if (!ex.targetMeta.isNumeric) return;
+              ex.reps = Math.max(1, Math.min(50, ex.reps + delta));
+              ex.repsDirty = ex.reps !== ex.targetMeta.parsedNum;
+            }
+            renderEditView();
+          });
+        });
+
+        container.querySelectorAll('[data-restore-orig]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-restore-orig'));
+            const ex = editDraft[idx];
+            if (!ex || ex.targetMeta.isNumeric || ex.legacyOverrideReps === null) return;
+            ex.restoreOriginal = true;
+            showToast(`Restored "${ex.origRepsText}" in draft — save workout changes to commit.`);
+            renderEditView();
+          });
+        });
+
+        container.querySelectorAll('[data-jump-swap]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            focusedSwapIndex = Number(btn.getAttribute('data-jump-swap'));
+            swapReturnView = 'edit';
+            initSwapDraftFromEdit();
+            setSubView('swap');
+          });
+        });
+      }
+
+      /* =======================================================================
+         9. STAGE B — SUB-VIEW 3: SWAP EXERCISE (WEIGHTED MX + T/EXI POOL)
+         ======================================================================= */
+      function initSwapDraft(day) {
+        swapReturnView = 'overview';
+        swapDraft = day.exercises.map((e) => ({
+          origName: e.origName,
+          swappedTo: e.swappedTo,
+          sets: e.sets,
+          displayReps: e.displayReps,
+        }));
+      }
+
+      // Nested Swap is a child transaction: copy the pending parent Edit draft,
+      // never rebuild it from the saved day model and never mutate editDraft here.
+      function initSwapDraftFromEdit() {
+        if (!Array.isArray(editDraft)) {
+          swapDraft = null;
+          return;
+        }
+        swapDraft = editDraft.map((e) => ({
+          origName: e.origName,
+          swappedTo: e.swappedTo || null,
+          sets: e.sets,
+          displayReps: e.targetMeta.isNumeric
+            ? String(e.reps)
+            : (e.legacyOverrideReps !== null && !e.restoreOriginal)
+              ? String(e.legacyOverrideReps)
+              : e.origRepsText,
+        }));
+      }
+
+      function renderSwapView() {
+        const day = currentDay();
+        const caps = getCapabilities(day);
+        const container = document.getElementById('viewSwap');
+        const footer = document.getElementById('swapFooter');
+
+        if (!caps.canSwap) {
+          footer.hidden = true;
+          container.innerHTML = `
+            <div class="blocked-state-card">
+              <h3 class="blocked-title">Exercise swap unavailable</h3>
+              <p class="blocked-copy">
+                Per-exercise swapping applies only to eligible strength exercises (<code>!t.m &amp;&amp; !t.c</code>). Running, walking, warm-ups, cool-downs, mobility, circuits, and rest days are excluded.
+              </p>
+              <button type="button" class="btn-quiet" id="swapBackBlocked">BACK TO DAY ACTIONS</button>
+            </div>
+          `;
+          document.getElementById('swapBackBlocked').addEventListener('click', () => setSubView('overview'));
+          return;
+        }
+
+        if (!swapDraft || swapDraft.length !== day.exercises.length) {
+          initSwapDraft(day);
+        }
+
+        footer.hidden = false;
+
+        const cards = swapDraft.map((ex, idx) => {
+          const result = getLegacySwapCandidates(swapDraft, ex.origName);
+          const pKey = result.primary;
+          const pLabel = pKey ? MU_LABELS[pKey] : 'Unmapped';
+          const cands = result.list;
+          const activeName = ex.swappedTo || ex.origName;
+          const isExpanded = focusedSwapIndex === idx;
+
+          let bodyHtml = '';
+          if (isExpanded) {
+            const items = [];
+            if (ex.swappedTo) {
+              items.push(`
+                <button type="button" class="swap-alt-btn is-restore" data-swap-idx="${idx}" data-swap-to="">
+                  <span>Back to original: ${ex.origName}</span>
+                  <span class="swap-alt-tag">RESTORE</span>
+                </button>
+              `);
+            }
+            cands.forEach((cand) => {
+              const hasPic = Boolean(EXI[exSlug(cand)]);
+              items.push(`
+                <button type="button" class="swap-alt-btn" data-swap-idx="${idx}" data-swap-to="${cand}">
+                  <span>${cand}</span>
+                  <span class="swap-alt-tag">${hasPic ? 'PICTURED · ' + pLabel.toUpperCase() : 'NO PICTURE'}</span>
+                </button>
+              `);
+            });
+            bodyHtml = items.length
+              ? `<div class="swap-alt-list">${items.join('')}</div>`
+              : `<div class="swap-empty-note"><strong>No close alternatives for ${ex.origName} (${pLabel}) in the built-in pool.</strong> Optional downloaded <code>axLib</code> (IndexedDB) is not bundled in static sources. Future native catalogue integration is marked <em>Open</em>.</div>`;
+          } else {
+            bodyHtml = `
+              <button type="button" class="inline-swap-chip" style="align-self:flex-start;" data-expand-swap="${idx}">
+                ${cands.length ? `Show ${cands.length} ${pLabel.toLowerCase()} alternatives` : 'No built-in alternatives'}
+              </button>
+            `;
+          }
+
+          return `
+            <article class="swap-card ${ex.swappedTo ? 'is-swapped' : ''}">
+              <div class="swap-head">
+                <div class="edit-ex-title-wrap">
+                  <h4 class="edit-ex-name">${activeName}</h4>
+                  <span class="edit-ex-meta">
+                    ${ex.swappedTo ? `Swapped in for ${ex.origName} · Same sets &amp; reps (${ex.sets} × ${ex.displayReps})` : `Original · ${ex.sets} × ${ex.displayReps}`}
+                  </span>
+                </div>
+                <span class="muscle-pill">${pLabel}</span>
+              </div>
+              ${bodyHtml}
+            </article>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="calm-info-banner">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" style="flex-shrink:0;margin-top:1px;">
+              <circle cx="10" cy="10" r="7.5" stroke="#1F3B30" stroke-width="1.5" />
+              <path d="M6.8 10.2L9 12.4L13.4 7.8" stroke="#1F3B30" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Legacy swap matching rules applied to this prototype's sample templates and bundled <code>EXI</code> metadata. This is not a live active-plan catalogue. The optional downloaded <code>axLib</code> library is not loaded in this prototype.</span>
+          </div>
+          ${cards}
+        `;
+
+        container.querySelectorAll('[data-expand-swap]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            focusedSwapIndex = Number(btn.getAttribute('data-expand-swap'));
+            renderSwapView();
+          });
+        });
+
+        container.querySelectorAll('[data-swap-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-swap-idx'));
+            const to = btn.getAttribute('data-swap-to');
+            swapDraft[idx].swappedTo = to || null;
+            showToast(to ? `Selected ${to} (tap Save Swaps to commit)` : `Restored ${swapDraft[idx].origName} in draft`);
+            renderSwapView();
+          });
+        });
+      }
+
+      /* =======================================================================
+         10. SUB-VIEW 4: RESCHEDULE (LOCKED V06.1A.1 — DO NOT MODIFY)
+         ======================================================================= */
+      function renderRescheduleView() {
+        const day = currentDay();
+        const caps = getCapabilities(day);
+        const container = document.getElementById('viewReschedule');
+
+        if (lastAppliedShift && lastAppliedShift.atIndex === day.index) {
+          const updatedRows = [];
+          const end = Math.min(ND, day.index + 8);
+          for (let j = day.index; j < end; j++) {
+            const s = axSrc(j);
+            const tpl = s < 0 ? REST_TEMPLATE : T[wdk(s)];
+            const tags = collectDayDataTags(j);
+            updatedRows.push({
+              dayNum: j + 1,
+              date: compactDate(j),
+              name: s < 0 ? 'Planned Rest (Inserted)' : tpl.n,
+              isInserted: s < 0 && j === day.index,
+              isExtended: j >= lastAppliedShift.oldLength,
+              tags,
+            });
+          }
+
+          const md = lastAppliedShift.movedData;
+          container.innerHTML = `
+            <div class="calm-info-banner">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" style="flex-shrink:0;margin-top:1px;">
+                <circle cx="10" cy="10" r="7.5" stroke="#1F3B30" stroke-width="1.5" />
+                <path d="M6.8 10.2L9 12.4L13.4 7.8" stroke="#1F3B30" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span><strong>Prototype-only confirmation:</strong> In-memory schedule shifted +1 day from <strong>${lastAppliedShift.dateLabel}</strong> (${lastAppliedShift.oldLength} → ${lastAppliedShift.newLength} days). No permanent storage or real history was modified.</span>
+            </div>
+
+            <div class="schedule-compare-card is-confirmed">
+              <div class="group-eyebrow" style="padding:0;">
+                <span class="terra-bar-v" style="height:10px;" aria-hidden="true"></span>
+                <span class="group-eyebrow-text">UPDATED SCHEDULE (LIVE IN-MEMORY)</span>
+              </div>
+              ${updatedRows.map((r) => `
+                <div class="compare-row">
+                  <span class="compare-date tabular">${r.date}</span>
+                  <span class="compare-session">
+                    Day ${r.dayNum}: ${r.name}
+                    ${r.tags.length ? `<span class="compare-meta-sub">Aligned data: ${r.tags.join(' · ')}</span>` : ''}
+                  </span>
+                  ${r.isInserted
+                    ? '<span class="compare-tag is-inserted">INSERTED</span>'
+                    : r.isExtended
+                      ? '<span class="compare-tag is-extended">EXTENDED</span>'
+                      : '<span class="compare-tag is-shifted">SHIFTED +1D</span>'}
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="alignment-note">
+              <span><strong>Shifted via legacy axShiftSt(${day.index}):</strong> st keys (${md.stMoved.length}), workoutEdits (${md.editsMoved.length}), routes (${md.routesMoved.length}), rsum (${md.rsumMoved.length}).</span>
+              <span><strong>Legacy source gap:</strong> Separate <code>plan.swaps</code> entries (${md.swapsAtOrAfter.length} at/after index ${day.index}) are not shifted by legacy <code>axShiftSt()</code>. Moving swaps with their workout is marked <em>Proposed</em> for native Path A.</span>
+            </div>
+
+            <button type="button" class="btn-commit" id="reschDoneBtn">RETURN TO DAY ACTIONS</button>
+          `;
+
+          document.getElementById('reschDoneBtn').addEventListener('click', () => {
+            lastAppliedShift = null;
+            setSubView('overview');
+          });
+          return;
+        }
+
+        if (!caps.canReschedule) {
+          const g = caps.reschGuard;
+          container.innerHTML = `
+            <div class="blocked-state-card">
+              <div class="group-eyebrow" style="padding:0;">
+                <span class="terra-bar-v" style="height:10px;" aria-hidden="true"></span>
+                <span class="group-eyebrow-text">RESCHEDULE BLOCKED</span>
+              </div>
+              <h3 class="blocked-title">${g.title}</h3>
+              <p class="blocked-copy">${g.reason}</p>
+              ${g.fields.length ? `
+                <div class="blocked-detail-list tabular">
+                  <span><strong>Legacy guard matched:</strong> ${g.fields.join(', ')}</span>
+                </div>
+              ` : ''}
+              <button type="button" class="btn-quiet" id="reschBlockedBack">BACK TO DAY ACTIONS</button>
+            </div>
+          `;
+          document.getElementById('reschBlockedBack').addEventListener('click', () => setSubView('overview'));
+          return;
+        }
+
+        const preview = buildReschedulePreviewData(day.index);
+        const sm = preview.shiftedSummary;
+
+        container.innerHTML = `
+          <div class="calm-info-banner">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" style="flex-shrink:0;margin-top:1px;">
+              <circle cx="10" cy="10" r="7.5" stroke="#1F3B30" stroke-width="1.5" />
+              <path d="M10 6.5V10.5M10 13.4H10.01" stroke="#1F3B30" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <span>Inserts a Rest day on <strong>${day.shortDate}</strong> and shifts this workout and all following sessions forward by 1 day (plan extends <strong>${preview.oldLength} → ${preview.newLength} days</strong>). Nothing changes until you confirm.</span>
+          </div>
+
+          <div class="schedule-compare-card">
+            <div class="group-eyebrow" style="padding:0;">
+              <span class="group-eyebrow-text is-muted">CURRENT SCHEDULE</span>
+            </div>
+            ${preview.oldRows.map((r) => `
+              <div class="compare-row">
+                <span class="compare-date tabular">${r.date}</span>
+                <span class="compare-session">
+                  Day ${r.dayNum}: ${r.name}
+                  ${r.badges.length ? `<span class="compare-meta-sub">${r.badges.join(' · ')}</span>` : ''}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="schedule-compare-card is-proposed">
+            <div class="group-eyebrow" style="padding:0;">
+              <span class="terra-bar-v" style="height:10px;" aria-hidden="true"></span>
+              <span class="group-eyebrow-text">PROPOSED SCHEDULE</span>
+            </div>
+            ${preview.newRows.map((r) => `
+              <div class="compare-row">
+                <span class="compare-date tabular">${r.date}</span>
+                <span class="compare-session">
+                  Day ${r.dayNum}: ${r.name}
+                  ${r.badges.length ? `<span class="compare-meta-sub">Moves: ${r.badges.join(' · ')}</span>` : ''}
+                </span>
+                ${r.isInserted
+                  ? '<span class="compare-tag is-inserted">INSERTED</span>'
+                  : r.isExtended
+                    ? '<span class="compare-tag is-extended">EXTENDED</span>'
+                    : '<span class="compare-tag is-shifted">+1 DAY</span>'}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="alignment-note">
+            <span><strong>Data shifted +1 day on Apply:</strong> completion ticks (${sm.stMoved.length}), workout edits (${sm.editsMoved.length}), routes (${sm.routesMoved.length}), run summaries (${sm.rsumMoved.length}).</span>
+            <span><strong>Legacy gap note:</strong> <code>plan.swaps</code> (${sm.swapsAtOrAfter.length} at/after index ${day.index}) is not shifted by legacy <code>axShiftSt()</code>; shifting swaps with their workout is <em>Proposed</em> for native Path A.</span>
+          </div>
+
+          <div class="btn-row-pair">
+            <button type="button" class="btn-quiet" id="reschCancelBtn">CANCEL</button>
+            <button type="button" class="btn-commit" id="reschApplyBtn">APPLY SHIFT</button>
+          </div>
+        `;
+
+        document.getElementById('reschCancelBtn').addEventListener('click', () => {
+          lastAppliedShift = null;
+          setSubView('overview');
+        });
+
+        document.getElementById('reschApplyBtn').addEventListener('click', () => {
+          const ok = applyLegacyReschedule(day.index);
+          if (ok) {
+            renderPlanRhythm();
+            setSubView('reschedule');
+            showToast(`Prototype only — schedule shifted +1 day (${ND - 1} → ${ND} days).`);
+          }
+        });
+      }
+
+      /* =======================================================================
+         11. STAGE C — SUB-VIEW 5: FINISH DAY / REOPEN DAY (sheets-views.js axClose)
+             - Option A: st['x'+i] = 1 (preserves ticks, keeps streak)
+             - Option B: st['x'+i] = 2 (manually closes day with current progress)
+             - Option C: marks quads/hams/calves/glutes sore in PR.sore,
+               PR.lvl = Math.max(0, lvl - 1), PR.lrd = i, st['x'+i] = 1
+             - Reopen: deletes st['x'+i] ONLY; preserves ticks, PR.sore, PR.lvl, PR.lrd
+         ======================================================================= */
+      function renderFinishView() {
+        const day = currentDay();
+        const caps = getCapabilities(day);
+        const container = document.getElementById('viewFinish');
+
+        if (!caps.canFinishOrReopen) {
+          container.innerHTML = `
+            <div class="blocked-state-card">
+              <div class="group-eyebrow" style="padding:0;">
+                <span class="terra-bar-v" style="height:10px;" aria-hidden="true"></span>
+                <span class="group-eyebrow-text">NOT YET AVAILABLE</span>
+              </div>
+              <h3 class="blocked-title">Future day cannot be finished early</h3>
+              <p class="blocked-copy">
+                Legacy guard (<code>td &lt; 0 || i &gt; td</code>): Finish Day is available only for today or past days. For upcoming sessions, you can edit sets/reps, swap an exercise, or reschedule.
+              </p>
+              <button type="button" class="btn-quiet" id="finishBlockedBack">BACK TO DAY ACTIONS</button>
+            </div>
+          `;
+          document.getElementById('finishBlockedBack').addEventListener('click', () => setSubView('overview'));
+          return;
+        }
+
+        if (caps.isManuallyClosed) {
+          const modeName = day.manualClose === 2 ? 'Manually Closed (x = 2 · "Finish with what I did")' : 'Saved as Rest Day (x = 1)';
+          const hasSore = day.soreMuscles.length > 0;
+          container.innerHTML = `
+            <div class="blocked-state-card">
+              <div class="group-eyebrow" style="padding:0;">
+                <span class="terra-bar-v" style="height:10px;" aria-hidden="true"></span>
+                <span class="group-eyebrow-text">CURRENT STATE · ${day.manualClose === 2 ? 'CLOSED' : 'REST (MANUAL)'}</span>
+              </div>
+              <h3 class="blocked-title">${modeName}</h3>
+              <p class="blocked-copy">
+                Reopening deletes only <code>st["x${day.index}"]</code> and recalculates this day's status from remaining ticks (<strong>${day.checkedCount} / ${day.exercises.length}</strong> exercises stay checked).
+              </p>
+              <div class="blocked-detail-list">
+                <span><strong>Preserved on Reopen (legacy axClose):</strong></span>
+                <span>• Checked exercises: <strong>${day.checkedCount} / ${day.exercises.length}</strong> kept intact</span>
+                <span>• Soreness flags (<code>PR.sore</code>): <strong>${hasSore ? day.soreMuscles.join(', ') : 'none'}</strong> (not auto-cleared)</span>
+                <span>• Next run level (<code>PR.lvl</code>): <strong>${RUN_LEVEL_LABELS[day.runLevel]}</strong> (not auto-restored)</span>
+                ${day.soreRecordDay !== null ? `<span>• Last sore-rest day (<code>PR.lrd</code>): <strong>Day ${day.soreRecordDay + 1}</strong> (idx ${day.soreRecordDay})</span>` : ''}
+              </div>
+              <div class="btn-row-pair">
+                <button type="button" class="btn-quiet" id="reopenCancelBtn">CANCEL</button>
+                <button type="button" class="btn-commit" id="reopenConfirmBtn">REOPEN DAY</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('reopenCancelBtn').addEventListener('click', () => setSubView('overview'));
+          document.getElementById('reopenConfirmBtn').addEventListener('click', () => {
+            delete axPlan().st['x' + day.index];
+            showToast('Day reopened — ticks, PR.sore, and PR.lvl preserved (legacy behaviour).');
+            setSubView('overview');
+          });
+          return;
+        }
+
+        const nextLvlIfSore = Math.max(0, day.runLevel - 1);
+        const options = [
+          {
+            id: 'rest',
+            code: 1,
+            title: 'Rest day',
+            desc: 'Sets x = 1. Skips training while keeping your streak and preserving any checked exercises.',
+            toast: 'Rest day saved (x=1). Streak kept, ticks preserved.',
+          },
+          {
+            id: 'close',
+            code: 2,
+            title: 'Finish with what I did',
+            desc: `Sets x = 2. Manually closes this day as Closed with current progress (${day.checkedCount}/${day.exercises.length} checked).`,
+            toast: 'Day manually closed (x=2) with current progress.',
+          },
+          {
+            id: 'sore',
+            code: 1,
+            title: 'Rest day, legs are sore',
+            desc: `Sets x = 1, marks quads, hams, calves & glutes sore in PR.sore, records PR.lrd = ${day.index}, and eases next run level ${day.runLevel} → ${nextLvlIfSore}.`,
+            toast: `Rest day saved. Legs marked sore; next run eased to Level ${nextLvlIfSore}.`,
+          },
+        ];
+
+        container.innerHTML = `
+          ${day.legsLoadedTip && day.temporal === 'today' ? `
+            <div class="calm-info-banner">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" style="flex-shrink:0;margin-top:1px;">
+                <circle cx="10" cy="10" r="7.5" stroke="#1F3B30" stroke-width="1.5" />
+                <path d="M10 6.5V10.5M10 13.4H10.01" stroke="#1F3B30" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+              <span>Legs still loaded from recent work. Rest or an easy walk is completely fine.</span>
+            </div>
+          ` : `
+            <div class="calm-info-banner is-neutral">
+              <span>Choose how to wrap up ${day.temporal === 'today' ? 'today' : day.shortDate}. Current run level: <strong>${RUN_LEVEL_LABELS[day.runLevel]}</strong>.</span>
+            </div>
+          `}
+
+          ${day.soreMuscles.length ? `
+            <div class="calm-info-banner is-sore">
+              <span><strong>Active soreness state:</strong> <code>PR.sore</code> = [${day.soreMuscles.join(', ')}] · <code>PR.lvl</code> = ${day.runLevel}${day.soreRecordDay !== null ? ` · <code>PR.lrd</code> = ${day.soreRecordDay}` : ''}.</span>
+            </div>
+          ` : ''}
+
+          <div class="finish-option-list" role="radiogroup" aria-label="Finish day choices">
+            ${options.map((opt) => `
+              <button type="button" role="radio" aria-checked="${pickedFinishChoice === opt.id}" class="finish-opt-card ${pickedFinishChoice === opt.id ? 'is-picked' : ''}" data-finish-opt="${opt.id}">
+                <div>
+                  <span class="finish-opt-title">${opt.title}</span>
+                  <span class="finish-opt-desc">${opt.desc}</span>
+                </div>
+                <span class="radio-dot" aria-hidden="true"></span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="btn-row-pair">
+            <button type="button" class="btn-quiet" id="finishCancelBtn">CANCEL</button>
+            <button type="button" class="btn-commit" id="finishConfirmBtn" ${pickedFinishChoice ? '' : 'disabled'}>CONFIRM</button>
+          </div>
+        `;
+
+        container.querySelectorAll('[data-finish-opt]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            pickedFinishChoice = btn.getAttribute('data-finish-opt');
+            renderFinishView();
+          });
+        });
+
+        document.getElementById('finishCancelBtn').addEventListener('click', () => {
+          pickedFinishChoice = null;
+          setSubView('overview');
+        });
+
+        document.getElementById('finishConfirmBtn').addEventListener('click', () => {
+          const chosen = options.find((o) => o.id === pickedFinishChoice);
+          if (!chosen) return;
+          const st = axPlan().st;
+          if (chosen.id === 'sore') {
+            // Exact legacy axClose() ax-c3 side effects from sheets-views.js
+            const pr = axPrefs();
+            pr.sore = pr.sore || {};
+            const now = Date.now();
+            ['quads', 'hams', 'calves', 'glutes'].forEach((m) => { pr.sore[m] = now; });
+            pr.lvl = Math.max(0, currentRunLevel() - 1);
+            pr.lrd = day.index;
+          }
+          st['x' + day.index] = chosen.code;
+          pickedFinishChoice = null;
+          showToast(chosen.toast);
+          setSubView('overview');
+        });
+      }
+
+      /* =======================================================================
+         12. VIEW ROUTING, REVIEWER RESET FIXTURE & QA INSPECTOR
+         ======================================================================= */
+      function showToast(msg) {
+        const el = document.getElementById('scopeToast');
+        document.getElementById('scopeToastText').textContent = msg;
+        el.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('is-visible'), 3000);
+      }
+
+      function resetSampleFixture() {
+        APP = createFreshSampleApp();
+        ND = 28;
+        TM = null;
+        lastAppliedShift = null;
+        editDraft = null;
+        swapDraft = null;
+        swapReturnView = 'overview';
+        focusedSwapIndex = 0;
+        pickedFinishChoice = null;
+        applyScenarioSetup(activeScenarioId);
+        renderPlanRhythm();
+        setSubView(activeView);
+        showToast('Reviewer reset: original 28-day sample fixture & PR state restored.');
+      }
+
+      function setSubView(view) {
+        activeView = view;
+        const day = currentDay();
+        const caps = getCapabilities(day);
+        const st = getStatusDisplay(day);
+        const isOverview = view === 'overview';
+
+        document.getElementById('headerOverview').hidden = !isOverview;
+        document.getElementById('headerSub').hidden = isOverview;
+        document.getElementById('subviewContextBar').hidden = isOverview;
+        document.getElementById('editFooter').hidden = true;
+        document.getElementById('swapFooter').hidden = true;
+
+        const sheet = document.getElementById('daySheet');
+        sheet.setAttribute('aria-labelledby', isOverview ? 'sheetHeadingOverview' : 'sheetHeadingSub');
+
+        if (!isOverview) {
+          const titles = {
+            edit: ['EDIT WORKOUT', 'This day only'],
+            swap: ['SWAP EXERCISE', 'Weighted MX pool'],
+            reschedule: ['RESCHEDULE', 'Shift +1 day'],
+            finish: [caps.isManuallyClosed ? 'REOPEN DAY' : 'FINISH DAY', day.shortDate],
+          };
+          document.getElementById('sheetHeadingSub').textContent = titles[view][0];
+          document.getElementById('subHeaderNote').textContent = titles[view][1];
+          document.querySelector('#backToOverviewBtn span').textContent =
+            view === 'swap' && swapReturnView === 'edit' ? 'Back to Edit Workout' : 'Back to Day Actions';
+          document.getElementById('subviewContextText').textContent =
+            `${day.shortDate.toUpperCase()} · ${day.name.toUpperCase()} · DAY ${day.dayNum} / ${day.totalDays}`;
+          document.getElementById('subviewContextPill').textContent = st.text;
+        }
+
+        const viewIds = {
+          overview: 'viewOverview',
+          edit: 'viewEdit',
+          swap: 'viewSwap',
+          reschedule: 'viewReschedule',
+          finish: 'viewFinish',
+        };
+
+        Object.keys(viewIds).forEach((k) => {
+          const el = document.getElementById(viewIds[k]);
+          const show = k === view;
+          el.hidden = !show;
+          if (show) {
+            el.classList.remove('animate-in');
+            void el.offsetWidth;
+            el.classList.add('animate-in');
+          }
+        });
+
+        if (view === 'overview') renderOverview();
+        else if (view === 'edit') renderEditView();
+        else if (view === 'swap') renderSwapView();
+        else if (view === 'reschedule') renderRescheduleView();
+        else if (view === 'finish') renderFinishView();
+
+        // Swap footer copy communicates whether this is a nested child draft or standalone save.
+        if (view === 'swap') {
+          document.getElementById('swapCancelBtn').textContent = swapReturnView === 'edit' ? 'CANCEL SWAP' : 'CANCEL';
+          document.getElementById('swapSaveBtn').textContent = swapReturnView === 'edit' ? 'USE SWAP' : 'SAVE SWAPS';
+        } else {
+          document.getElementById('swapCancelBtn').textContent = 'CANCEL';
+          document.getElementById('swapSaveBtn').textContent = 'SAVE SWAPS';
+        }
+
+        document.getElementById('sheetBody').scrollTop = 0;
+        requestAnimationFrame(syncToolbarAndQA);
+      }
+
+      function setSheetOpen(open, restoreFocus) {
+        sheetOpen = open;
+        document.getElementById('aerunoViewport').classList.toggle('is-sheet-open', open);
+        if (!open) {
+          document.getElementById('mobileQaDrawer').hidden = true;
+          if (restoreFocus) {
+            document.getElementById('openDayActionsBtn').focus({ preventScroll: true });
+          }
+        }
+        requestAnimationFrame(syncToolbarAndQA);
+      }
+
+      function syncVariantControls() {
+        const sel = document.getElementById('variantSelect');
+        if (sel) sel.value = activeScenarioId;
+        document.querySelectorAll('.mobile-qa-chip').forEach((chip) => {
+          chip.classList.toggle('is-active', chip.getAttribute('data-mob-var') === activeScenarioId);
+        });
+      }
+
+      function syncToolbarAndQA() {
+        if (isEmbedded) return;
+        const activeBtnKey = sheetOpen ? activeView : 'closed';
+        document.querySelectorAll('[data-subview]').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-subview') === activeBtnKey);
+        });
+
+        if (!document.body.classList.contains('show-qa')) return;
+        const plan = axPlan();
+        const pr = axPrefs();
+        const sheet = document.getElementById('daySheet');
+        const body = document.getElementById('sheetBody');
+        const headers = Array.from(sheet.querySelectorAll('.sheet-header-row')).filter(
+          (el) => getComputedStyle(el).display !== 'none'
+        ).length;
+        const soreList = Object.keys(pr.sore || {}).filter((m) => pr.sore[m]);
+
+        document.getElementById('qaReadout').innerHTML = `
+          <span>ND: <strong class="qa-pass">${ND}d</strong></span>
+          <span>idx: <strong>${selectedIndex}</strong> (td=${todayIdx()})</span>
+          <span>x=${plan.st['x' + selectedIndex] || 0}</span>
+          <span>PR.lvl: <strong>${currentRunLevel()}</strong></span>
+          <span>PR.lrd: <strong>${pr.lrd === null ? '—' : pr.lrd}</strong></span>
+          <span>PR.sore: <strong>[${soreList.join(',') || 'none'}]</strong></span>
+          <span>swaps: <strong>[${Object.keys(plan.swaps).join(',')}]</strong></span>
+          <span>edits: <strong>[${Object.keys(plan.workoutEdits).join(',')}]</strong></span>
+          <span>scrollTop: <strong class="qa-pass">${Math.round(body.scrollTop)}px</strong></span>
+          <span>Headers: <strong class="${headers === 1 ? 'qa-pass' : 'qa-fail'}">${headers}</strong></span>
+        `;
+      }
+
+      function buildMobileQaDrawer() {
+        const grid = document.getElementById('mobileQaGrid');
+        grid.innerHTML = SCENARIOS
+          .map((s) => `<button type="button" class="mobile-qa-chip ${s.id === activeScenarioId ? 'is-active' : ''}" data-mob-var="${s.id}">${s.label}</button>`)
+          .join('');
+        grid.querySelectorAll('[data-mob-var]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            applyScenarioSetup(btn.getAttribute('data-mob-var'));
+            editDraft = null;
+            swapDraft = null;
+            swapReturnView = 'overview';
+            focusedSwapIndex = 0;
+            pickedFinishChoice = null;
+            syncVariantControls();
+            renderPlanRhythm();
+            setSubView(activeView);
+            setSheetOpen(true, false);
+            document.getElementById('mobileQaDrawer').hidden = true;
+          });
+        });
+      }
+
+      function buildAll3Previews() {
+        const grid = document.getElementById('multiStageGrid');
+        const snapshot = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        grid.innerHTML = '';
+
+        [360, 390, 412].forEach((w) => {
+          const preset = VIEWPORT_PRESETS[w];
+          const col = document.createElement('div');
+          col.className = 'multi-col';
+          const label = document.createElement('div');
+          label.className = 'multi-col-label';
+          label.textContent = preset.label;
+          const iframe = document.createElement('iframe');
+          iframe.className = 'multi-frame';
+          iframe.title = `AERUNO V06.1C.2.1 preview at ${preset.w}x${preset.h}`;
+          iframe.width = String(preset.w);
+          iframe.height = String(preset.h);
+          iframe.srcdoc = snapshot;
+          col.appendChild(label);
+          col.appendChild(iframe);
+          grid.appendChild(col);
+        });
+      }
+
+      function bindEvents() {
+        document.getElementById('openDayActionsBtn').addEventListener('click', () => {
+          setSubView('overview');
+          setSheetOpen(true, false);
+        });
+        document.getElementById('planCtaBtn').addEventListener('click', () => {
+          setSubView('overview');
+          setSheetOpen(true, false);
+        });
+        document.getElementById('manageBtn').addEventListener('click', () => {
+          showToast('Manage Plan sheet was designed in G01 V05.2.1 (separate sheet).');
+        });
+
+        document.getElementById('closeBtnOverview').addEventListener('click', () => setSheetOpen(false, true));
+        document.getElementById('closeBtnSub').addEventListener('click', () => setSheetOpen(false, true));
+        document.getElementById('sheetScrim').addEventListener('click', () => setSheetOpen(false, true));
+        document.getElementById('backToOverviewBtn').addEventListener('click', () => {
+          if (activeView === 'swap' && swapReturnView === 'edit') {
+            swapDraft = null;
+            setSubView('edit');
+            return;
+          }
+          editDraft = null;
+          swapDraft = null;
+          lastAppliedShift = null;
+          setSubView('overview');
+        });
+
+        // Edit Workout Cancel / Save (preserves swaps & untouched range/timed targets)
+        document.getElementById('editCancelBtn').addEventListener('click', () => {
+          editDraft = null;
+          showToast('Edit draft discarded — sample day unchanged.');
+          setSubView('overview');
+        });
+
+        document.getElementById('editSaveBtn').addEventListener('click', () => {
+          const day = currentDay();
+          if (editDraft) {
+            const key = String(day.index);
+            const edits = axEdits();
+            const dayObj = {};
+            const daySwaps = {};
+            editDraft.forEach((e, idx) => {
+              const entry = {};
+              if (e.canEditSets && e.setsDirty) entry.sets = e.sets;
+              if (e.targetMeta.isNumeric) {
+                if (e.repsDirty) entry.reps = e.reps;
+              } else if (e.legacyOverrideReps !== null && !e.restoreOriginal) {
+                entry.reps = e.legacyOverrideReps;
+              }
+              if (Object.keys(entry).length) dayObj[idx] = entry;
+              if (e.swappedTo) daySwaps[idx] = { from: e.origName, to: e.swappedTo };
+            });
+
+            // Commit both edits and swaps from the same parent transaction.
+            if (Object.keys(dayObj).length) edits[key] = dayObj;
+            else delete edits[key];
+            axPlan().workoutEdits = edits;
+
+            const swaps = axSwaps();
+            if (Object.keys(daySwaps).length) swaps[key] = daySwaps;
+            else delete swaps[key];
+            axPlan().swaps = swaps;
+
+            editDraft = null;
+            swapDraft = null;
+          }
+          showToast(`Workout and exercise swaps saved for ${day.shortDate} only.`);
+          setSubView('overview');
+        });
+
+        // Swap Cancel / Save respects its parent transaction context.
+        document.getElementById('swapCancelBtn').addEventListener('click', () => {
+          swapDraft = null;
+          if (swapReturnView === 'edit') {
+            showToast('Swap draft discarded. Your workout edits are still pending.');
+            setSubView('edit');
+          } else {
+            showToast('Swap draft discarded — sample day unchanged.');
+            setSubView('overview');
+          }
+        });
+
+        document.getElementById('swapSaveBtn').addEventListener('click', () => {
+          const day = currentDay();
+          if (swapReturnView === 'edit') {
+            if (Array.isArray(editDraft) && Array.isArray(swapDraft)) {
+              swapDraft.forEach((e, idx) => {
+                if (editDraft[idx]) editDraft[idx].swappedTo = e.swappedTo || null;
+              });
+            }
+            swapDraft = null;
+            showToast('Swap added to your pending workout edits. Save the workout to commit both.');
+            setSubView('edit');
+            return;
+          }
+
+          if (swapDraft) {
+            const swaps = axSwaps();
+            const key = String(day.index);
+            const daySwaps = {};
+            swapDraft.forEach((e, idx) => {
+              if (e.swappedTo) daySwaps[idx] = { from: e.origName, to: e.swappedTo };
+            });
+            if (Object.keys(daySwaps).length) swaps[key] = daySwaps;
+            else delete swaps[key];
+            axPlan().swaps = swaps;
+            swapDraft = null;
+          }
+          showToast(`Exercise swaps saved for ${day.shortDate} (base plan unchanged).`);
+          setSubView('overview');
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && sheetOpen) {
+            if (activeView === 'swap' && swapReturnView === 'edit') {
+              swapDraft = null;
+              setSubView('edit');
+            } else if (activeView !== 'overview') {
+              editDraft = null;
+              swapDraft = null;
+              lastAppliedShift = null;
+              setSubView('overview');
+            } else {
+              setSheetOpen(false, true);
+            }
+          }
+        });
+
+        document.querySelectorAll('.nav-tab').forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const name = tab.getAttribute('data-nav');
+            if (name !== 'Plan') showToast(`${name} tab — G01 V06.1C covers Day Actions only.`);
+          });
+        });
+
+        // Mobile QA toggle & reset
+        const mobBtn = document.getElementById('mobileQaToggle');
+        const mobDrawer = document.getElementById('mobileQaDrawer');
+        mobBtn.addEventListener('click', () => {
+          mobDrawer.hidden = !mobDrawer.hidden;
+          mobBtn.setAttribute('aria-expanded', String(!mobDrawer.hidden));
+        });
+        document.getElementById('mobileQaClose').addEventListener('click', () => {
+          mobDrawer.hidden = true;
+          mobBtn.setAttribute('aria-expanded', 'false');
+        });
+        document.getElementById('mobileResetFixtureBtn').addEventListener('click', () => {
+          resetSampleFixture();
+          mobDrawer.hidden = true;
+        });
+
+        if (isEmbedded) return;
+
+        // Desktop Review Controls
+        const stage = document.getElementById('singleStage');
+        document.querySelectorAll('[data-vp]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentVp = btn.getAttribute('data-vp');
+            document.querySelectorAll('[data-vp]').forEach((b) => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            if (currentVp === 'all') {
+              document.body.classList.add('view-multi');
+              buildAll3Previews();
+            } else {
+              const preset = VIEWPORT_PRESETS[currentVp];
+              document.body.classList.remove('view-multi');
+              stage.style.setProperty('--stage-w', `${preset.w}px`);
+              stage.style.setProperty('--stage-h', `${preset.h}px`);
+              stage.setAttribute('data-width', String(preset.w));
+              requestAnimationFrame(syncToolbarAndQA);
+            }
+          });
+        });
+
+        document.getElementById('variantSelect').addEventListener('change', (e) => {
+          applyScenarioSetup(e.target.value);
+          editDraft = null;
+          swapDraft = null;
+          swapReturnView = 'overview';
+          focusedSwapIndex = 0;
+          pickedFinishChoice = null;
+          syncVariantControls();
+          renderPlanRhythm();
+          setSubView(activeView);
+          setSheetOpen(true, false);
+        });
+
+        document.querySelectorAll('[data-subview]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sv = btn.getAttribute('data-subview');
+            if (currentVp === 'all') {
+              document.body.classList.remove('view-multi');
+              currentVp = '390';
+              document.querySelectorAll('[data-vp]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-vp') === '390'));
+            }
+            if (sv === 'closed') {
+              setSheetOpen(false, false);
+            } else {
+              if (sv === 'edit') initEditDraft(currentDay());
+              if (sv === 'swap') initSwapDraft(currentDay());
+              setSubView(sv);
+              setSheetOpen(true, false);
+            }
+          });
+        });
+
+        const qaBtn = document.getElementById('qaToggleBtn');
+        qaBtn.addEventListener('click', () => {
+          const on = document.body.classList.toggle('show-qa');
+          qaBtn.classList.toggle('is-active', on);
+          if (on) requestAnimationFrame(syncToolbarAndQA);
+        });
+
+        document.getElementById('resetFixtureBtn').addEventListener('click', resetSampleFixture);
+      }
+
+      function init() {
+        APP = createFreshSampleApp();
+        ND = 28;
+        applyScenarioSetup('strength-ready');
+        renderPlanRhythm();
+        buildMobileQaDrawer();
+        bindEvents();
+        setSubView('overview');
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
