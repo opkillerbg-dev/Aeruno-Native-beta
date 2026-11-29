@@ -20,7 +20,7 @@ The native prototype does not currently contain the legacy app's full product lo
 
 ## Design and functionality sources
 
-- Primary art direction: `AERUNO_Visual_Reference_Pack_v1.zip`, with details in `AERUNO_HANDOFF/VISUAL_REFERENCE_PACK_GUIDE.md`.
+- Primary art direction: `AERUNO_Visual_Reference_Pack_v1/` (included in this repository), with interpretation guidance in `AERUNO_HANDOFF/VISUAL_REFERENCE_PACK_GUIDE.md`. Start with the pack's `README.md` and `03_design_rules/CLAUDE_VISUAL_HANDOFF.md`.
 - Visual identity: Old Money × Liquid Glass, with solid information surfaces and selective glass.
 - Functional reference: actual source in `AERUNO_HANDOFF/legacy-reference/`, plus `AERUNO_HANDOFF/FEATURE_INVENTORY.md` and `AERUNO_HANDOFF/ARCHITECTURE.md`.
 - Current G01 Plan checkpoint: `AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md`.

@@ -1,6 +1,7 @@
 # AERUNO continuation update — 29 November 2026
 
-**Prepared against live GitHub `main` before this update:** `701ae952fe4e2255eb75ebc9ef266e80cf7a1747`.  
+**Initial context-refresh baseline:** live GitHub `main` at `701ae952fe4e2255eb75ebc9ef266e80cf7a1747` (23 November 2026).  
+**Follow-up revision:** 29 November 2026 — the complete visual reference pack is now included in the repository, and the migration note is corrected to reflect the owner's selected Path A architecture.  
 **Purpose:** bring the native repository's project context and G01 Plan design checkpoint up to date before the full product/engineering plan is reviewed with Claude.
 
 ## Product direction — important context for the next planning session
@@ -57,9 +58,10 @@ Claude should act as product architect and planning lead first, not start coding
 
 The next plan should account for the whole app: Today, Plan, Train/workout, Running/GPS, Steps/activity, Progress/history, Me/profile/settings, onboarding/plan creation, exercise library, timers, notifications, widgets, backup/import/export and Android lifecycle/services. The detailed feature inventory is the source for what actually exists in the legacy app; do not invent parity claims.
 
-## Files added/updated by this repository update
+## Repository update contents and follow-up revision
 
-- Updated `START_HERE.md`, `README.md`, `AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md`, `AERUNO_HANDOFF/ROADMAP.md` and `AERUNO_HANDOFF/PROJECT_OVERVIEW.md`.
-- Added this continuation update and `design/plan-screen/G01_V06.1C_TASK_1_2_APPROVED_STATUS_2026-11-29.md`.
-- Added the latest G01 final QA HTML under `design/plan-screen/`.
-- No Kotlin/Gradle source, app ID, legacy reference, production data, build workflow or GitHub workflow was changed.
+The first 29 November update added the current G01 Task 1/2 approval record, final QA HTML, approved HTML reference index, all six incremental Gemini prototypes, and refreshed the project status documents (`START_HERE.md`, `README.md`, `CURRENT_DESIGN_STATE.md`, `ROADMAP.md`, `PROJECT_OVERVIEW.md` and the Plan README).
+
+The follow-up revision adds the complete `AERUNO_Visual_Reference_Pack_v1/` folder (all 22 original pack files: eight images, eight image reviews, three design-rule documents, manifest, README and visual index). It also corrects `AERUNO_HANDOFF/DATA_AND_MIGRATION.md` to record the owner-selected Path A decision without choosing a migration method, refreshes `AERUNO_HANDOFF/VISUAL_REFERENCE_PACK_GUIDE.md`, and updates `START_HERE.md`, `README.md`, `PROJECT_OVERVIEW.md` and this continuation record so they point to the in-repository pack.
+
+No Kotlin/Gradle source, app ID, legacy reference source, production data, build workflow or GitHub workflow was changed.

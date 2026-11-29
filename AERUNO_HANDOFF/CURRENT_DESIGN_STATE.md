@@ -59,7 +59,7 @@ Do not rework these accepted Task 2 behaviours while building Task 3 unless a re
 
 ## Visual Reference Pack
 
-`AERUNO_Visual_Reference_Pack_v1.zip` is the primary creative/art-direction source. Its guide is `VISUAL_REFERENCE_PACK_GUIDE.md`. Do not regenerate it or replace individual image references with a contact sheet when detailed visual review is needed.
+`AERUNO_Visual_Reference_Pack_v1/` in the repository is the primary creative/art-direction source. It contains all eight original images, individual reviews, visual direction and design rules. Its guide is `VISUAL_REFERENCE_PACK_GUIDE.md`. Do not regenerate it or replace individual image references with a contact sheet when detailed visual review is needed.
 
 ## Functional authority and preservation
 

@@ -2,7 +2,8 @@
 
 **Status updated: 29 November 2026**  
 **Current repository:** `opkillerbg-dev/Aeruno-Native-beta`, branch `main`  
-**Current base before this update:** `701ae952fe4e2255eb75ebc9ef266e80cf7a1747` (23 November 2026)
+**Initial repository snapshot used for the 29 November G01 context refresh:** `701ae952fe4e2255eb75ebc9ef266e80cf7a1747` (23 November 2026).  
+**This follow-up package:** adds the complete visual reference pack and corrects the remaining outdated migration/documentation references; it is intended for the current `main` branch.
 
 You are continuing the existing AERUNO project. Do not restart completed research, redesign approved work, or assume that a visual prototype is already a native feature. Read this file and the current handoff documents before proposing or changing anything.
 
@@ -23,7 +24,7 @@ HTML/CSS/JavaScript files are visual and interaction specifications. They are no
 3. **Latest Plan prototype:** `design/plan-screen/aeruno_g01_v06_1c_2_2_e_final_qa.html`. This is the latest approved HTML/interaction reference for the G01 Main Plan + Weekly Rhythm checkpoint. Its internal document title still carries the functional source version `2.2d` because Attempt 5 introduced no source changes; the file name identifies the final QA package.
 4. **Next design task:** Task 3 — Full Plan Calendar. This has **not started**. It must use actual calendar months and dates, not programme-week indexing.
 5. **Native implementation:** The G01 design checkpoint is not yet implemented in Compose. Native proof tasks N04/N05 and the broader Path A foundation/feature slices have separate gates; see `AERUNO_HANDOFF/IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md`.
-6. **Visual authority:** The eight-image `AERUNO_Visual_Reference_Pack_v1.zip` remains the primary art-direction benchmark. See `AERUNO_HANDOFF/VISUAL_REFERENCE_PACK_GUIDE.md`.
+6. **Visual authority:** The complete eight-image pack and its design rules are now included in the repository at `AERUNO_Visual_Reference_Pack_v1/`. It remains the primary art-direction benchmark. See `AERUNO_HANDOFF/VISUAL_REFERENCE_PACK_GUIDE.md` for how to interpret and use it.
 7. **Functional authority:** The frozen legacy V1 source under `AERUNO_HANDOFF/legacy-reference/` is a read-only reference for existing behaviour, data formats and Android integrations.
 
 ## Read these first

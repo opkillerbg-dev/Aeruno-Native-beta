@@ -1,6 +1,6 @@
 # Data and migration
 
-Tags: see `../START_HERE.md`. `LEGACY/` = `AERUNO_HANDOFF/legacy-reference/`. **Nothing here is a decision.** The owner has not chosen an architecture, package name, signing key or migration method. No user data or backup file was available to the handoff author; the schema below comes from source code [V] and documents [D], not from real data [U].
+Tags: see `../START_HERE.md`. `LEGACY/` = `AERUNO_HANDOFF/legacy-reference/`. **Architecture decision: Path A — native Kotlin + Jetpack Compose — was selected by the owner on 23 November 2026.** This document records observed legacy storage/schema facts and migration possibilities; it does not select a migration method. The final production package identity, release signing and exact data import/export workflow remain undecided. No user data or backup file was available to the handoff author; the schema below comes from source code [V] and documents [D], not from real data [U].
 
 ## 1. Storage systems in the legacy app
 | System | Where | What | Evidence |
@@ -40,13 +40,15 @@ Tags: see `../START_HERE.md`. `LEGACY/` = `AERUNO_HANDOFF/legacy-reference/`. **
 | Prototype id | `com.aeruno.nativeprototype`, signed by a fresh debug key on every CI build (each install requires uninstalling the previous prototype) | [V `AGENTS.md` section 3 and 12] |
 Same application id **and** same signing key are required for one APK to update another in place. Different id = separate app with separate data. This is a fact about Android, not a decision for AERUNO.
 
-## 5. Migration possibilities (options only, not chosen)
+## 5. Migration possibilities (options only; no migration method selected)
 | Option | Path | How it would work | Open issues |
 |---|---|---|---|
-| M1 | B (keep WebView) | No migration: same app id, key and storage; schema changes through the existing `AXMIG` mechanism with automatic safety copies | Redesign must keep reading `APP`; entangled controllers |
+| M1 | B (keep WebView; superseded by the owner's Path A decision) | Historical comparison only; it is not the selected architecture. No migration: same app id, key and storage; schema changes through the existing `AXMIG` mechanism with automatic safety copies | Redesign must keep reading `APP`; entangled controllers |
 | M2 | A (native), side by side | New app id; user exports a backup in legacy; native app imports the `arya-28day-tracker` v2 file. Or use the legacy file-sync as the transfer channel | Fidelity needs testing with a real backup; items listed under "Not in the export" |
 | M3 | A (native), in place | Native build with the legacy app id and key replaces the app. SharedPreferences (steps etc.) survive and are readable by native code. WebView `localStorage` stays on disk but is not practically readable from Kotlin, so an export step is still needed | Requires reusing the legacy id and key (owner decision) |
 | M4 | A (native) | Hidden WebView inside the native app to read old `localStorage` | Only works with the same app id; considered hacky [I]; untested |
+
+**Current interpretation:** Path A is the selected architecture. M1 is retained only to explain the previously considered WebView route; it is not an active implementation option. M2–M4 are unapproved migration/transfer possibilities. Do not implement any of them until the owner approves a migration design based on tested, redacted legacy backup data.
 
 ## 6. Known data-loss risks
 - `localStorage` can be cleared by "clear app data"; `aryaApp2.bak` is in the same store, so it does not protect against that [I].

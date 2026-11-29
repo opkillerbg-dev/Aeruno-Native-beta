@@ -1,0 +1,111 @@
+{
+  "pack": "AERUNO Visual Reference Pack v1",
+  "image_count": 8,
+  "items": [
+    {
+      "path": "01_visual_references/01_aeruno_visual_language_moodboard.jpg",
+      "bytes": 378633,
+      "sha256": "1ec64e3866e90c623b9c05f61041a8c34afb8e408bdf8fe3f9145eb92de93086"
+    },
+    {
+      "path": "01_visual_references/02_typography_exploration.jpg",
+      "bytes": 309773,
+      "sha256": "a909ce39b6b7a5ec4aa874094b61a9f7be74f311af14b893a14e6b8b425053a9"
+    },
+    {
+      "path": "01_visual_references/03_progress_card_depth_b.jpg",
+      "bytes": 179564,
+      "sha256": "8e2b6e5ded7f3ff8d59e65ff4e5a8017ea257f795cddd7f7ffd2f46c1e3ead98"
+    },
+    {
+      "path": "01_visual_references/04_tempo_run_hero_depth_c.jpg",
+      "bytes": 177623,
+      "sha256": "d8eb261053f6d63b615c1d138818123b8c230005b031c1ebf5826ab65153296f"
+    },
+    {
+      "path": "01_visual_references/05_today_strength_hero.jpg",
+      "bytes": 201845,
+      "sha256": "1b7e6a02e6fe1c06f2383a37070677a470b39a387927ce2040727219c8be03a8"
+    },
+    {
+      "path": "01_visual_references/06_today_dashboard_full_composition.jpg",
+      "bytes": 232571,
+      "sha256": "34ad349ddee0652302480f0e585edd4424af3c02643b7ab82f614ee4a121501a"
+    },
+    {
+      "path": "01_visual_references/07_graphic_language_exploration.jpg",
+      "bytes": 330701,
+      "sha256": "5542de7984dd53385e95e785d4bfbc34bb7c95e30d64de251aa648ec9abcf7b9"
+    },
+    {
+      "path": "01_visual_references/08_plan_screen_final_reference.jpg",
+      "bytes": 220647,
+      "sha256": "123ef6e081770fd4adf894dcdb161b37647438d81f69f2d536cb0c32a0b9dab9"
+    },
+    {
+      "path": "02_image_reviews/01_aeruno_visual_language_moodboard.md",
+      "bytes": 909,
+      "sha256": "47dc7d2a2e9c9615a1d994617b4603bdfdb45ad0584f98c36f89d93962fb0ad5"
+    },
+    {
+      "path": "02_image_reviews/02_typography_exploration.md",
+      "bytes": 926,
+      "sha256": "f1ba9ea2f80f9594c4f8f93c270698a565a01376636386b0ea175e6c81add29f"
+    },
+    {
+      "path": "02_image_reviews/03_progress_card_depth_b.md",
+      "bytes": 864,
+      "sha256": "7f0085f792bba322e33786f7158f1b3355d1e18c8615f1d0b3459b63a2ef3724"
+    },
+    {
+      "path": "02_image_reviews/04_tempo_run_hero_depth_c.md",
+      "bytes": 863,
+      "sha256": "a4fa47e1c2fbfc26f91d10770d356e0a3ea28e32de800ed799ed82eddb571128"
+    },
+    {
+      "path": "02_image_reviews/05_today_strength_hero.md",
+      "bytes": 873,
+      "sha256": "874f0e9baad72d55ad57684eb989c862a2d7fbb16e388d668ebe7c5bc0d2b086"
+    },
+    {
+      "path": "02_image_reviews/06_today_dashboard_full_composition.md",
+      "bytes": 988,
+      "sha256": "b265898141209d35e1be3c8951380fdd7de08e82413297680af205f8ca537085"
+    },
+    {
+      "path": "02_image_reviews/07_graphic_language_exploration.md",
+      "bytes": 873,
+      "sha256": "a6738974da2b5e80e1452dcd71f9380afd8e57b36ebda13401056197cb02d0b5"
+    },
+    {
+      "path": "02_image_reviews/08_plan_screen_final_reference.md",
+      "bytes": 1022,
+      "sha256": "61c03cb205f3862896090fec8e88d73702a76b517eaf03cc85b3e1d720b4097b"
+    },
+    {
+      "path": "03_design_rules/AERUNO_VISUAL_DIRECTION.md",
+      "bytes": 6752,
+      "sha256": "613eec82017080129f6189bb9e411b49ad29573fd1df6b9babb1f6b208dcb847"
+    },
+    {
+      "path": "03_design_rules/CLAUDE_VISUAL_HANDOFF.md",
+      "bytes": 2739,
+      "sha256": "75aa6a393d4e5cf0b1e786fc4d23ee1a3b8207c3d92cd2e83668331ad19b4879"
+    },
+    {
+      "path": "03_design_rules/NAVIGATION_SPEC.md",
+      "bytes": 1584,
+      "sha256": "314f8501ff6f204251c0e4eda2ab209154ec50ae9b1c9359495ab879f8291fe5"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1623,
+      "sha256": "83a243f512913dae1520d4e0d3f2adc07e8e9e19bad75f070cd80ad75af86296"
+    },
+    {
+      "path": "VISUAL_REFERENCE_INDEX.html",
+      "bytes": 3223,
+      "sha256": "63507676ed9ca93464c152283fb9ce6eeaf0aafdb39a42d8854d21561d0785a0"
+    }
+  ]
+}

@@ -14,6 +14,10 @@ G01 Plan Task 1 (canonical day model and progress metrics) and Task 2 (Weekly Rh
 
 See [`AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md`](AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md) for current product status and [`design/plan-screen/G01_V06.1C_TASK_1_2_APPROVED_STATUS_2026-11-29.md`](design/plan-screen/G01_V06.1C_TASK_1_2_APPROVED_STATUS_2026-11-29.md) for implementation and QA evidence.
 
+## Visual reference pack
+
+The complete eight-image art-direction reference pack, individual image reviews, consolidated visual direction, canonical navigation specification and Claude handoff are included in [`AERUNO_Visual_Reference_Pack_v1/`](AERUNO_Visual_Reference_Pack_v1/). Read [`AERUNO_HANDOFF/VISUAL_REFERENCE_PACK_GUIDE.md`](AERUNO_HANDOFF/VISUAL_REFERENCE_PACK_GUIDE.md) before using the references. The pack informs visual direction; repository and legacy-source evidence remain authoritative for product behaviour.
+
 ## Build the current native prototype
 
 GitHub Actions builds the debug APK through the **Build debug APK** workflow. A green run proves compilation, not that every feature works or that the UI has been tested on a device.
