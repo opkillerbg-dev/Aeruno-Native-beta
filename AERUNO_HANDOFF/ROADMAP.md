@@ -1,5 +1,7 @@
 # AERUNO roadmap — native Android app
 
+> **Master technical phase sequence:** see `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/`. As of 10 Dec 2026, sections 1–16 are an integrated working draft; Part 3 (sections 17–23), final review and owner approval are pending. The v1.2 plan is the detailed source for engineering dependencies, phases and gates once approved. This document remains the high-level design/product roadmap and background; do not use its earlier phase ordering to override the v1.2 technical sequence.
+
 **Architecture:** Path A — Kotlin + Jetpack Compose, selected by the owner on 23 November 2026.  
 **Product objective:** deliver a complete native alternative to the currently working legacy AERUNO app.  
 **Current design phase:** G01 Plan — Weekly Rhythm approved; Full Plan Calendar next.

@@ -1,4 +1,6 @@
-# AERUNO project overview — status amendment 2026-11-29
+# AERUNO project overview — status amendment 2026-12-10
+
+> The current master technical plan is `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/`. Sections 1–16 are an integrated working draft; Part 3, final review and owner approval remain pending. Use that plan for the detailed data, migration, backup, security and phase sequence. This overview's 29 Nov product/design notes remain useful context but are not the current detailed engineering roadmap.
 
 ## Product goal
 
