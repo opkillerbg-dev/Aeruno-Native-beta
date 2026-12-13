@@ -3,7 +3,9 @@
 **Date:** 13 December 2026  
 **Repository source inspected:** `5bc619056b6789d5b54dca19c010c14354017428` on `main`.  
 **Initial Stage 1 consolidation commit:** `6b704005819487670747b336fae38475ca8c833c` (13 documentation files).  
+**Stage 1 follow-up reconciliation commit:** `e2ecf9e658916f52461b3a5eaaee99022fa15dfc` (14 documentation files, including the complete baseline-register merge and new-chat handoff).  
 **Initial Stage 1 consolidation commit:** `6b704005819487670747b336fae38475ca8c833c` (13 documentation files).  
+**Stage 1 follow-up reconciliation commit:** `e2ecf9e658916f52461b3a5eaaee99022fa15dfc` (14 documentation files, including the complete baseline-register merge and new-chat handoff).  
 **Scope:** documentation only. No app source, Gradle, manifest, workflows, production secrets or Legacy reference files were changed.
 
 ## What changed

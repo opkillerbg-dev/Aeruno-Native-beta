@@ -14,7 +14,8 @@ You are continuing work on the private Android app **AERUNO Native**. Start by r
 ## Current repository baseline
 
 - Stage 1 initial documentation consolidation commit: `6b704005819487670747b336fae38475ca8c833c`.
-- Stage 1 follow-up documentation reconciliation is the next commit in the repository history; use the actual `main` HEAD from the attached archive as the current source of truth.
+- Stage 1 follow-up reconciliation commit: `e2ecf9e658916f52461b3a5eaaee99022fa15dfc`.
+- Stage 1 follow-up documentation reconciliation commit: `e2ecf9e658916f52461b3a5eaaee99022fa15dfc`. It completes the full baseline-register consolidation, EV-17 static validation record and this handoff prompt. Use the actual `main` HEAD in the attached archive as the current source of truth.
 - Canonical plan: `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/MASTER_DEVELOPMENT_PLAN_v1.2_CANONICAL_REVIEW_DRAFT.md`.
 - Start page: `START_HERE.md`.
 - Stage 1 reconciliation log: `docs/log/2026-12-13_stage1-documentation-closure.md`.
