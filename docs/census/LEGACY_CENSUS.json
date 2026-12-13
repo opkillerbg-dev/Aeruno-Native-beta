@@ -1,0 +1,1015 @@
+{
+  "schema_version": 1,
+  "snapshot": {
+    "repository": "opkillerbg-dev/Aeruno-Native-beta",
+    "legacy_path": "AERUNO_HANDOFF/legacy-reference",
+    "pinned_commit": "f96535a1d9c10e1f6a95aa979db76d7d0804e8bf",
+    "inventory_date": "2026-12-13",
+    "analysis_mode": "static source analysis only; Legacy code is parsed, never executed"
+  },
+  "registers": {
+    "K": [
+      {
+        "id": "K01",
+        "legacy_key": "`brain`",
+        "meaning": "Daily check-in: `YYYY-MM-DD` to `{s,e,o}`, each integer 0–2, newest 400 dates. Labels of s, e, o not traced [U]; settled by reading the readiness code and the `T-MIG-03` characterisation at P10a.2",
+        "native_home": "`daily_checkin` (data)",
+        "disposition_ledger": "OFFICIAL · L2",
+        "code_tokens": [
+          "T-MIG-03",
+          "YYYY-MM-DD",
+          "brain",
+          "daily_checkin",
+          "{s,e,o}"
+        ]
+      },
+      {
+        "id": "K02",
+        "legacy_key": "`snd`",
+        "meaning": "Sound effects (timer chime). 0 or 1. Default on",
+        "native_home": "`audio.sound_effects`",
+        "disposition_ledger": "OFFICIAL · L8",
+        "code_tokens": [
+          "audio.sound_effects",
+          "snd"
+        ]
+      },
+      {
+        "id": "K03",
+        "legacy_key": "`auto`",
+        "meaning": "Auto rest timer (starts 60 s rest on a strength tick). 0 or 1. Default off",
+        "native_home": "`workout.auto_rest_timer`",
+        "disposition_ledger": "OFFICIAL · L7, L8",
+        "code_tokens": [
+          "auto",
+          "workout.auto_rest_timer"
+        ]
+      },
+      {
+        "id": "K04",
+        "legacy_key": "`gps`",
+        "meaning": "Run GPS tracking. 0 or 1. Default on",
+        "native_home": "`run.gps_enabled`",
+        "disposition_ledger": "OFFICIAL · L13",
+        "code_tokens": [
+          "gps",
+          "run.gps_enabled"
+        ]
+      },
+      {
+        "id": "K05",
+        "legacy_key": "`hap`",
+        "meaning": "Haptics. 0 or 1. Default on",
+        "native_home": "`feedback.haptics`",
+        "disposition_ledger": "OFFICIAL · L28, L33",
+        "code_tokens": [
+          "feedback.haptics",
+          "hap"
+        ]
+      },
+      {
+        "id": "K06",
+        "legacy_key": "`exi`",
+        "meaning": "Exercise pictures. 0 or 1. Default on",
+        "native_home": "`workout.exercise_pictures`",
+        "disposition_ledger": "OFFICIAL · L10",
+        "code_tokens": [
+          "exi",
+          "workout.exercise_pictures"
+        ]
+      },
+      {
+        "id": "K07",
+        "legacy_key": "`exAnim`",
+        "meaning": "0 or 1. No consumer in current source: found only in the whitelist and `LEG/docs/archive/HANDOFF_through_v150.md` [V grep]",
+        "native_home": "`import_meta` raw",
+        "disposition_ledger": "LOSS (dead key) · L28",
+        "code_tokens": [
+          "LEG/docs/archive/HANDOFF_through_v150.md",
+          "exAnim",
+          "import_meta"
+        ]
+      },
+      {
+        "id": "K08",
+        "legacy_key": "`nga`",
+        "meaning": "Goal-reached alert for the step goal. 0 or 1. Default on",
+        "native_home": "`steps.goal_alert`",
+        "disposition_ledger": "OFFICIAL · L15, L23",
+        "code_tokens": [
+          "nga",
+          "steps.goal_alert"
+        ]
+      },
+      {
+        "id": "K09",
+        "legacy_key": "`ncp`",
+        "meaning": "0 or 1. Only consumer is the widget payload; no UI toggle. Meaning not traced [U]; settled by tracing the widget payload code (`WidgetKit`) in P10a.2 and reading its value on RF1 (T-MIG-04)",
+        "native_home": "`import_meta` raw",
+        "disposition_ledger": "DEFER-L24",
+        "code_tokens": [
+          "WidgetKit",
+          "import_meta",
+          "ncp"
+        ]
+      },
+      {
+        "id": "K10",
+        "legacy_key": "`voi`",
+        "meaning": "Voice cues (says Jog, Walk, each km). 0 or 1. Default on",
+        "native_home": "`audio.voice_cues`",
+        "disposition_ledger": "OFFICIAL · L25",
+        "code_tokens": [
+          "audio.voice_cues",
+          "voi"
+        ]
+      },
+      {
+        "id": "K11",
+        "legacy_key": "`ap`",
+        "meaning": "Auto-pause (pauses the run timer when still). 0 or 1. Default off",
+        "native_home": "`run.auto_pause`",
+        "disposition_ledger": "OFFICIAL · L13",
+        "code_tokens": [
+          "ap",
+          "run.auto_pause"
+        ]
+      },
+      {
+        "id": "K12",
+        "legacy_key": "`met`",
+        "meaning": "Cadence beat (beeps while jogging). 0 or 1. Default off",
+        "native_home": "`run.cadence_beat`",
+        "disposition_ledger": "OFFICIAL · L13",
+        "code_tokens": [
+          "met",
+          "run.cadence_beat"
+        ]
+      },
+      {
+        "id": "K13",
+        "legacy_key": "`amo`",
+        "meaning": "Black theme (pure black in dark mode). 0 or 1. Default off",
+        "native_home": "`import_meta` raw",
+        "disposition_ledger": "DEFER-L28 (Native is light only today; revisit with D13)",
+        "code_tokens": [
+          "amo",
+          "import_meta"
+        ]
+      },
+      {
+        "id": "K14",
+        "legacy_key": "`v2`",
+        "meaning": "0 or 1. Intro-sheet guard flag. V11 H6 wrongly lists it as unwhitelisted (A3)",
+        "native_home": "`import_meta` raw",
+        "disposition_ledger": "LOSS · L28",
+        "code_tokens": [
+          "import_meta",
+          "v2"
+        ]
+      },
+      {
+        "id": "K15",
+        "legacy_key": "`nud`",
+        "meaning": "Nudge configuration object, cleaned by `AxNudge.clean`. Shape lives in `LEG/web/js/features/nudges.js`, not enumerated here [U]; settled by reading `AxNudge.clean` in P1.9 and a fixture in P3.7 (T-MIG-01)",
+        "native_home": "`reminder.nudges` (JsonBlob). Raw until typed",
+        "disposition_ledger": "OFFICIAL, typed when L23 ships · L23",
+        "code_tokens": [
+          "AxNudge.clean",
+          "LEG/web/js/features/nudges.js",
+          "nud",
+          "reminder.nudges"
+        ]
+      },
+      {
+        "id": "K16",
+        "legacy_key": "`gls`",
+        "meaning": "Glass look. Boolean. Default true (store initialiser sets true when not boolean) [V]",
+        "native_home": "`import_meta` raw",
+        "disposition_ledger": "LOSS, subsumed by `appearance.fx_level` · L28",
+        "code_tokens": [
+          "appearance.fx_level",
+          "gls",
+          "import_meta"
+        ]
+      },
+      {
+        "id": "K17",
+        "legacy_key": "`spm`",
+        "meaning": "Cadence-beat target. Integer 100–220. Default 160",
+        "native_home": "`run.cadence_bpm`",
+        "disposition_ledger": "OFFICIAL · L13",
+        "code_tokens": [
+          "run.cadence_bpm",
+          "spm"
+        ]
+      },
+      {
+        "id": "K18",
+        "legacy_key": "`acc`",
+        "meaning": "Custom accent colour `#rrggbb`",
+        "native_home": "`import_meta` raw",
+        "disposition_ledger": "LOSS (single production palette, D9) · L28",
+        "code_tokens": [
+          "#rrggbb",
+          "acc",
+          "import_meta"
+        ]
+      },
+      {
+        "id": "K19",
+        "legacy_key": "`v2Accent`",
+        "meaning": "blue, ruby, teal, orange or gold. Absent means green",
+        "native_home": "`import_meta` raw",
+        "disposition_ledger": "LOSS (D9) · L28",
+        "code_tokens": [
+          "import_meta",
+          "v2Accent"
+        ]
+      },
+      {
+        "id": "K20",
+        "legacy_key": "`v2Theme`",
+        "meaning": "dark, light or system. Default dark",
+        "native_home": "`import_meta` raw",
+        "disposition_ledger": "DEFER-L28",
+        "code_tokens": [
+          "import_meta",
+          "v2Theme"
+        ]
+      },
+      {
+        "id": "K21",
+        "legacy_key": "`v2ReduceMotion`",
+        "meaning": "0 or 1",
+        "native_home": "`accessibility.reduce_motion` (TriState: absent to system, 1 to on, 0 to off)",
+        "disposition_ledger": "OFFICIAL · L33",
+        "code_tokens": [
+          "accessibility.reduce_motion",
+          "v2ReduceMotion"
+        ]
+      },
+      {
+        "id": "K22",
+        "legacy_key": "`v2Intro`",
+        "meaning": "0 or 1. Intro shown",
+        "native_home": "`import_meta` raw",
+        "disposition_ledger": "LOSS · L28",
+        "code_tokens": [
+          "import_meta",
+          "v2Intro"
+        ]
+      },
+      {
+        "id": "K23",
+        "legacy_key": "`v2Fx`",
+        "meaning": "full, lite or solid. Absent means auto",
+        "native_home": "`appearance.fx_level` (auto, full, lite, solid)",
+        "disposition_ledger": "OFFICIAL · L28, L33",
+        "code_tokens": [
+          "appearance.fx_level",
+          "v2Fx"
+        ]
+      },
+      {
+        "id": "K24",
+        "legacy_key": "`goal`",
+        "meaning": "Run goal in km, 0.5–42. Absent means plan-driven",
+        "native_home": "`run.goal_km` (nullable)",
+        "disposition_ledger": "OFFICIAL · L13, L14",
+        "code_tokens": [
+          "goal",
+          "run.goal_km"
+        ]
+      },
+      {
+        "id": "K25",
+        "legacy_key": "`skin`",
+        "meaning": "classic, oldmoney, modern, professional, midnight or sunset. Default oldmoney",
+        "native_home": "`oldmoney` maps to Forest (nothing stored). The other five go to `import_meta` raw",
+        "disposition_ledger": "OFFICIAL for oldmoney; LOSS for the rest (D9) · L28",
+        "code_tokens": [
+          "import_meta",
+          "oldmoney",
+          "skin"
+        ]
+      },
+      {
+        "id": "K26",
+        "legacy_key": "`lvl`",
+        "meaning": "Run level, integer 0–11. Drops one step after 7 idle days; cleared when a plan is generated [V `LEG/web/js` run and plan code]",
+        "native_home": "`run_level_state` (data)",
+        "disposition_ledger": "OFFICIAL · L13, L14",
+        "code_tokens": [
+          "LEG/web/js",
+          "lvl",
+          "run_level_state"
+        ]
+      },
+      {
+        "id": "K27",
+        "legacy_key": "`lrd`",
+        "meaning": "Day number of the last level-affecting run, 0–400",
+        "native_home": "`run_level_state`",
+        "disposition_ledger": "OFFICIAL · L13, L14",
+        "code_tokens": [
+          "lrd",
+          "run_level_state"
+        ]
+      },
+      {
+        "id": "K28",
+        "legacy_key": "`rmt`",
+        "meaning": "Reminder time `HH:MM`. Absent means no reminder",
+        "native_home": "`reminder.time` (TimeOfDay, nullable)",
+        "disposition_ledger": "OFFICIAL · L23",
+        "code_tokens": [
+          "HH:MM",
+          "reminder.time",
+          "rmt"
+        ]
+      },
+      {
+        "id": "K29",
+        "legacy_key": "`sore`",
+        "meaning": "Soreness per muscle id (keys from Legacy `MU`), finite numbers",
+        "native_home": "`soreness` (data)",
+        "disposition_ledger": "OFFICIAL · L2, L17",
+        "code_tokens": [
+          "MU",
+          "sore",
+          "soreness"
+        ]
+      },
+      {
+        "id": "K30",
+        "legacy_key": "`routes`",
+        "meaning": "Older route store: day to up to 10 runs to first 520 numeric triples, at least 2 points per run, up to 400 days",
+        "native_home": "`run` and `run_point`, used only when plan routes are missing",
+        "disposition_ledger": "OFFICIAL · L14",
+        "code_tokens": [
+          "routes",
+          "run",
+          "run_point"
+        ]
+      },
+      {
+        "id": "K31",
+        "legacy_key": "`reps`",
+        "meaning": "Manual rep log, predecessor of `setLog`: exercise (name up to 40 chars) to last 400 pairs `[key, reps]`. The `key` is the plan-relative day index: the pair is `[Dn(), reps]` [V `LEG/web/js/core/sheets-views.js:182`, `LEG/web/js/features/progression.js:17`]",
+        "native_home": "`rep_history` (data)",
+        "disposition_ledger": "OFFICIAL · L7",
+        "code_tokens": [
+          "LEG/web/js/core/sheets-views.js:182",
+          "LEG/web/js/features/progression.js:17",
+          "[Dn(), reps]",
+          "[key, reps]",
+          "key",
+          "rep_history",
+          "reps",
+          "setLog"
+        ]
+      },
+      {
+        "id": "K32",
+        "legacy_key": "`setLog`",
+        "meaning": "exercise (up to 60 exercises, each name cut to 40 characters) to day (1–3 digits, last 300) to up to 10 integers 0–500",
+        "native_home": "`set_log` (data)",
+        "disposition_ledger": "OFFICIAL · L7, L16",
+        "code_tokens": [
+          "setLog",
+          "set_log"
+        ]
+      },
+      {
+        "id": "K33",
+        "legacy_key": "`wtLog`",
+        "meaning": "Load log, cleaned by `AxLoads.cleanLog` (`LEG/web/js/features/loads.js`)",
+        "native_home": "`weight_log` (data)",
+        "disposition_ledger": "OFFICIAL · L7",
+        "code_tokens": [
+          "AxLoads.cleanLog",
+          "LEG/web/js/features/loads.js",
+          "weight_log",
+          "wtLog"
+        ]
+      },
+      {
+        "id": "K34",
+        "legacy_key": "`body`",
+        "meaning": "Last 400 entries `[epochMs, weight, waist]` [V source]",
+        "native_home": "`body_log` (data)",
+        "disposition_ledger": "OFFICIAL · L16",
+        "code_tokens": [
+          "[epochMs, weight, waist]",
+          "body",
+          "body_log"
+        ]
+      },
+      {
+        "id": "K35",
+        "legacy_key": "`fit`",
+        "meaning": "Last 100 entries `[epochMs, 1 km time, push-ups, score]` [V source]",
+        "native_home": "`fitness_test` (data)",
+        "disposition_ledger": "OFFICIAL · L16",
+        "code_tokens": [
+          "[epochMs, 1 km time, push-ups, score]",
+          "fit",
+          "fitness_test"
+        ]
+      },
+      {
+        "id": "K36",
+        "legacy_key": "`rd`",
+        "meaning": "Readiness per day: day to `{s,e}`, each 0, 1 or 2",
+        "native_home": "`readiness_day` (data)",
+        "disposition_ledger": "OFFICIAL · L2",
+        "code_tokens": [
+          "rd",
+          "readiness_day",
+          "{s,e}"
+        ]
+      },
+      {
+        "id": "K37",
+        "legacy_key": "`rdAp`",
+        "meaning": "Applied readiness adjustments: `<planId up to 40 chars>:<day>` to light or rest",
+        "native_home": "`readiness_applied` (data)",
+        "disposition_ledger": "OFFICIAL · L2",
+        "code_tokens": [
+          "<planId up to 40 chars>:<day>",
+          "rdAp",
+          "readiness_applied"
+        ]
+      },
+      {
+        "id": "K38",
+        "legacy_key": "`rdOv`",
+        "meaning": "Overrides: ISO date to full, light or rest (last 60)",
+        "native_home": "`readiness_override` (data)",
+        "disposition_ledger": "OFFICIAL · L2",
+        "code_tokens": [
+          "rdOv",
+          "readiness_override"
+        ]
+      },
+      {
+        "id": "K39",
+        "legacy_key": "`ds`",
+        "meaning": "Daily steps: ISO date to integer 0–200,000 (Legacy prunes its own store to about 400 days: `LEG/web/js/features/steps-progress.js` `stepsPrune`; its import slice of 500 cannot bind on a Legacy-written store [V])",
+        "native_home": "`steps_day` (data)",
+        "disposition_ledger": "OFFICIAL · L15, L16, L19",
+        "code_tokens": [
+          "LEG/web/js/features/steps-progress.js",
+          "ds",
+          "stepsPrune",
+          "steps_day"
+        ]
+      },
+      {
+        "id": "K40",
+        "legacy_key": "`sg`",
+        "meaning": "Daily step goal 1,000–50,000. Default 8,000 (`sgoal()`)",
+        "native_home": "`steps.daily_goal`",
+        "disposition_ledger": "OFFICIAL · L15, L19",
+        "code_tokens": [
+          "sg",
+          "sgoal()",
+          "steps.daily_goal"
+        ]
+      }
+    ],
+    "UK": [
+      {
+        "id": "UK01",
+        "key": "`bkz`",
+        "meaning": "Snooze-until time (epoch ms) of the \"back up\" nag",
+        "native_home": "`import_meta` raw",
+        "disposition": "LOSS (UI nag state)",
+        "code_tokens": [
+          "bkz",
+          "import_meta"
+        ]
+      },
+      {
+        "id": "UK02",
+        "key": "`bmode`",
+        "meaning": "Body-map mode, `\"vol\"` or 0",
+        "native_home": "`import_meta` raw",
+        "disposition": "DEFER-L17",
+        "code_tokens": [
+          "\"vol\"",
+          "bmode",
+          "import_meta"
+        ]
+      },
+      {
+        "id": "UK03",
+        "key": "`lbk`",
+        "meaning": "Time of the last Legacy backup (epoch ms)",
+        "native_home": "`import_meta` raw. Shown once in the AT wizard as information",
+        "disposition": "LOSS (Native keeps its own `backup_record`)",
+        "code_tokens": [
+          "backup_record",
+          "import_meta",
+          "lbk"
+        ]
+      },
+      {
+        "id": "UK04",
+        "key": "`mvHint`",
+        "meaning": "\"Plan tools moved\" hint dismissed",
+        "native_home": "`import_meta` raw",
+        "disposition": "LOSS",
+        "code_tokens": [
+          "import_meta",
+          "mvHint"
+        ]
+      },
+      {
+        "id": "UK05",
+        "key": "`obz`",
+        "meaning": "Snooze-until time of the onboarding nag",
+        "native_home": "`import_meta` raw",
+        "disposition": "LOSS",
+        "code_tokens": [
+          "import_meta",
+          "obz"
+        ]
+      },
+      {
+        "id": "UK06",
+        "key": "`born`",
+        "meaning": "**Written once on a brand-new install** (`LEG/web/js/core/sheets-views.js:266`, `pr.born = Date.now()`, epoch ms). Consumers: `axQuiet()` (`:218`), `LEG/web/js/ui/help.js:18`, `LEG/web/js/ui/settings.js:119` [V]",
+        "native_home": "`import_meta` raw",
+        "disposition": "LOSS (first-install time)",
+        "code_tokens": [
+          ":218",
+          "LEG/web/js/core/sheets-views.js:266",
+          "LEG/web/js/ui/help.js:18",
+          "LEG/web/js/ui/settings.js:119",
+          "axQuiet()",
+          "born",
+          "import_meta",
+          "pr.born = Date.now()"
+        ]
+      },
+      {
+        "id": "UK07",
+        "key": "`v2Liquid`",
+        "meaning": "Liquid-glass switch: 0 = off, deleted when on (`LEG/web/js/ui/v2-liquid.js:244`, written through the local `pref()` alias) [V]",
+        "native_home": "`import_meta` raw",
+        "disposition": "LOSS (D9) · L28",
+        "code_tokens": [
+          "LEG/web/js/ui/v2-liquid.js:244",
+          "import_meta",
+          "pref()",
+          "v2Liquid"
+        ]
+      },
+      {
+        "id": "UK08",
+        "key": "`v2LiquidP`",
+        "meaning": "Liquid-glass parameter object (`v2-liquid.js:166`) [V]",
+        "native_home": "`import_meta` raw",
+        "disposition": "LOSS · L28",
+        "code_tokens": [
+          "import_meta",
+          "v2-liquid.js:166",
+          "v2LiquidP"
+        ]
+      },
+      {
+        "id": "UK09",
+        "key": "`v2Rst`",
+        "meaning": "Flag set when the new interface defaults are applied (`LEG/web/js/ui/v2-core.js:25`, `core/sheets-views.js:266`) [V]",
+        "native_home": "`import_meta` raw",
+        "disposition": "LOSS",
+        "code_tokens": [
+          "LEG/web/js/ui/v2-core.js:25",
+          "core/sheets-views.js:266",
+          "import_meta",
+          "v2Rst"
+        ]
+      }
+    ],
+    "AL": [
+      {
+        "id": "AL01",
+        "field": "`swaps`",
+        "why_missing_or_lossy": "Persisted in the plan (`plan.swaps`, `features/swap.js:7`), not in backup v2 [V V11 H1; `pack()` lists only `plan`, `progress`, `schedMap`, `workoutEdits`, `routes`, `rsum`, `gen`]. Lives in the WebView localStorage JSON, not in SharedPreferences (S-RECOV scope, 8.6). Changes presentation only, not tick keys",
+        "proposed_disposition": "If the owner does not use swaps (G-USE, L12): LOSS. If used for active or future days: MANUAL re-swap before AT, or RECOVERY if S-RECOV allows. Completed historical days: RECOVERY, optional",
+        "phase": "P10a (active days); P10b (history)",
+        "code_tokens": [
+          "features/swap.js:7",
+          "gen",
+          "pack()",
+          "plan",
+          "plan.swaps",
+          "progress",
+          "routes",
+          "rsum",
+          "schedMap",
+          "swaps",
+          "workoutEdits"
+        ]
+      },
+      {
+        "id": "AL02",
+        "field": "Live run `aryaRun1`, `aryaLast1`",
+        "why_missing_or_lossy": "Not in the backup",
+        "proposed_disposition": "MANUAL: finish or discard in Legacy before the final export (ATC-12). Otherwise LOSS",
+        "phase": "before AT",
+        "code_tokens": [
+          "aryaLast1",
+          "aryaRun1"
+        ]
+      },
+      {
+        "id": "AL03",
+        "field": "`arya_steps` day detail beyond `prefs.ds`",
+        "why_missing_or_lossy": "Only `ds` day totals travel; Legacy prunes to about 400 days (`stepsPrune`, `features/steps-progress.js:7`); 500 is only its import slice [V]",
+        "proposed_disposition": "LOSS if `ds` covers every day the owner cares about; otherwise RECOVERY of missing day totals",
+        "phase": "P10b",
+        "code_tokens": [
+          "arya_steps",
+          "ds",
+          "features/steps-progress.js:7",
+          "prefs.ds",
+          "stepsPrune"
+        ]
+      },
+      {
+        "id": "AL04",
+        "field": "`arya_voice`",
+        "why_missing_or_lossy": "Not in the backup",
+        "proposed_disposition": "MANUAL: set up again (L25)",
+        "phase": "before AT",
+        "code_tokens": [
+          "arya_voice"
+        ]
+      },
+      {
+        "id": "AL05",
+        "field": "`arya_widget`",
+        "why_missing_or_lossy": "Not in the backup",
+        "proposed_disposition": "DEFER-L24 (widgets LATER)",
+        "phase": "after AT",
+        "code_tokens": [
+          "arya_widget"
+        ]
+      },
+      {
+        "id": "AL06",
+        "field": "`arya_sync`",
+        "why_missing_or_lossy": "Not in the backup",
+        "proposed_disposition": "LOSS (L21 replaced by manual and scheduled export)",
+        "phase": "n/a",
+        "code_tokens": [
+          "arya_sync"
+        ]
+      },
+      {
+        "id": "AL07",
+        "field": "Icon choice (`axIcon`, `axIconMatch`, **localStorage**, `features/appicon.js`)",
+        "why_missing_or_lossy": "Not in the backup",
+        "proposed_disposition": "LOSS or DROP with L26",
+        "phase": "n/a",
+        "code_tokens": [
+          "axIcon",
+          "axIconMatch",
+          "features/appicon.js"
+        ]
+      },
+      {
+        "id": "AL08",
+        "field": "IndexedDB `aryafit-lib` (online library)",
+        "why_missing_or_lossy": "Not in the backup",
+        "proposed_disposition": "DEFER-L11; re-download if that feature ships",
+        "phase": "after AT",
+        "code_tokens": [
+          "aryafit-lib"
+        ]
+      },
+      {
+        "id": "AL09",
+        "field": "Weather cache (`axWx`)",
+        "why_missing_or_lossy": "Cache, not in the backup",
+        "proposed_disposition": "LOSS (L27 LATER)",
+        "phase": "n/a",
+        "code_tokens": [
+          "axWx"
+        ]
+      },
+      {
+        "id": "AL10",
+        "field": "Help tips (`axTips`)",
+        "why_missing_or_lossy": "UI state, not in the backup",
+        "proposed_disposition": "LOSS (L29 LATER)",
+        "phase": "n/a",
+        "code_tokens": [
+          "axTips"
+        ]
+      },
+      {
+        "id": "AL11",
+        "field": "Onboarding draft and skip",
+        "why_missing_or_lossy": "Transient",
+        "proposed_disposition": "LOSS",
+        "phase": "n/a",
+        "code_tokens": []
+      },
+      {
+        "id": "AL12",
+        "field": "Lite-mode keys `axLite`, `axLiteAuto`",
+        "why_missing_or_lossy": "UI keys, not in the backup. Relation to `v2Fx` [U]; settled by the P10a.4 loss preview reading `axLite` on RF1 and the usage inventory (G-USE)",
+        "proposed_disposition": "MANUAL: choose `appearance.fx_level` in Native",
+        "phase": "before AT",
+        "code_tokens": [
+          "appearance.fx_level",
+          "axLite",
+          "axLiteAuto",
+          "v2Fx"
+        ]
+      },
+      {
+        "id": "AL13",
+        "field": "Sync state `axSync`",
+        "why_missing_or_lossy": "Not in the backup",
+        "proposed_disposition": "LOSS (L21)",
+        "phase": "n/a",
+        "code_tokens": [
+          "axSync"
+        ]
+      },
+      {
+        "id": "AL14",
+        "field": "Route decimation and Legacy's import cap",
+        "why_missing_or_lossy": "Legacy's `saveRoute` (`core/run-extras.js:31`) decimates every recorded route to about 501 points at record time and discards runs with fewer than 5 points [V]; the cap of 520 is only Legacy's import slice and cannot bind on a Legacy-recorded route",
+        "proposed_disposition": "OFFICIAL, with every imported route flagged `legacy_decimated`. The record-time loss is permanent and applies to every Legacy run; there is no \"exactly 520 points\" detector. RECOVERY is not possible (the points were never stored)",
+        "phase": "P10a",
+        "code_tokens": [
+          "core/run-extras.js:31",
+          "legacy_decimated",
+          "saveRoute"
+        ]
+      },
+      {
+        "id": "AL15",
+        "field": "Appearance preferences: five non-Forest skins, accents, `acc`, `v2Theme`, `amo`, `gls`, `v2Intro`, `v2`",
+        "why_missing_or_lossy": "No production equivalent (D9, D13)",
+        "proposed_disposition": "LOSS or DEFER-L28 per K rows; raw kept",
+        "phase": "P10a",
+        "code_tokens": [
+          "acc",
+          "amo",
+          "gls",
+          "v2",
+          "v2Intro",
+          "v2Theme"
+        ]
+      },
+      {
+        "id": "AL16",
+        "field": "Preferences outside the whitelist (UK01–UK09, unknown)",
+        "why_missing_or_lossy": "Dropped by Legacy's own import; Native reads the whole `prefs` object",
+        "proposed_disposition": "OFFICIAL, raw",
+        "phase": "P10a",
+        "code_tokens": [
+          "prefs"
+        ]
+      },
+      {
+        "id": "AL17",
+        "field": "Safety copies `aryaApp2.bak`, `.bakts`, `.premig`, `.bad`, `.preimport`",
+        "why_missing_or_lossy": "Not portable by design",
+        "proposed_disposition": "LOSS. Legacy stays installed until retirement",
+        "phase": "n/a",
+        "code_tokens": [
+          ".bad",
+          ".bakts",
+          ".preimport",
+          ".premig",
+          "aryaApp2.bak"
+        ]
+      },
+      {
+        "id": "AL18",
+        "field": "Plan attribution of global logs (`setLog`, `reps`, `rd`, `lvl`, `lrd`)",
+        "why_missing_or_lossy": "The backup stores one global object keyed by plan-relative day index",
+        "proposed_disposition": "Import with `programme_id` NULL and the original index (R-ATTR). Attribute to the active plan only with the owner's approval",
+        "phase": "P10a",
+        "code_tokens": [
+          "lrd",
+          "lvl",
+          "programme_id",
+          "rd",
+          "reps",
+          "setLog"
+        ]
+      },
+      {
+        "id": "AL19",
+        "field": "Smart Week state `plans[id].coach` (`log`, `owned`, `last.undo`)",
+        "why_missing_or_lossy": "Persisted in the plan (`features/coach.js:15`), not in backup v2 [V]; its effects on `schedMap` and `workoutEdits` do travel",
+        "proposed_disposition": "LOSS of the log and ownership marks if the owner does not rely on Smart Week history (G-USE, L6); otherwise MANUAL or RECOVERY if S-RECOV allows",
+        "phase": "P10a",
+        "code_tokens": [
+          "features/coach.js:15",
+          "last.undo",
+          "log",
+          "owned",
+          "plans[id].coach",
+          "schedMap",
+          "workoutEdits"
+        ]
+      },
+      {
+        "id": "AL20",
+        "field": "`axHomeMore` (Today \"more\" panel state, `ui/home.js`)",
+        "why_missing_or_lossy": "UI state in localStorage, not in the backup",
+        "proposed_disposition": "LOSS",
+        "phase": "n/a",
+        "code_tokens": [
+          "axHomeMore",
+          "ui/home.js"
+        ]
+      },
+      {
+        "id": "AL21",
+        "field": "`arya28v1` (old v1 store read once by `loadApp` on a fresh install)",
+        "why_missing_or_lossy": "Read-only fallback key, never written by current code",
+        "proposed_disposition": "LOSS",
+        "phase": "n/a",
+        "code_tokens": [
+          "arya28v1",
+          "loadApp"
+        ]
+      }
+    ]
+  },
+  "expected_counts": {
+    "K": 40,
+    "UK": 9,
+    "AL": 21,
+    "total": 70
+  },
+  "reviewed_scan_allowlist": {
+    "prefs_write_keys": [
+      "acc",
+      "auto",
+      "bkz",
+      "bmode",
+      "body",
+      "born",
+      "brain",
+      "ds",
+      "fit",
+      "gls",
+      "goal",
+      "gps",
+      "lbk",
+      "lrd",
+      "lvl",
+      "mvHint",
+      "nud",
+      "obz",
+      "rd",
+      "rdAp",
+      "rdOv",
+      "reps",
+      "rmt",
+      "routes",
+      "schedMap",
+      "setLog",
+      "sg",
+      "skin",
+      "snd",
+      "sore",
+      "spm",
+      "v2",
+      "v2Accent",
+      "v2Fx",
+      "v2Intro",
+      "v2Liquid",
+      "v2LiquidP",
+      "v2ReduceMotion",
+      "v2Rst",
+      "v2Theme",
+      "voi",
+      "workoutEdits",
+      "wtLog"
+    ],
+    "prefs_write_false_positives": [
+      "onclick",
+      "textContent"
+    ],
+    "dynamic_prefs_write_sites": [
+      "web/js/core/data-io.js:23",
+      "web/js/core/sheets-views.js:196"
+    ],
+    "local_storage_keys": [
+      "arya28v1",
+      "aryaApp2",
+      "aryaApp2.bad",
+      "aryaApp2.bak",
+      "aryaApp2.bakts",
+      "aryaApp2.premig",
+      "aryaLast1",
+      "aryaOnboardDraft",
+      "aryaOnboardSkip",
+      "aryaRun1",
+      "axHomeMore",
+      "axIcon",
+      "axIconMatch",
+      "axLite",
+      "axLiteAuto",
+      "axSync",
+      "axTips",
+      "axWx"
+    ],
+    "local_storage_constant_resolutions": {
+      "?KEY2": "aryaApp2",
+      "?LK": "aryaLast1",
+      "?OLDK": "arya28v1",
+      "?RK": "aryaRun1"
+    },
+    "local_storage_dynamic_symbols": {
+      "?expr": {
+        "allowed_callsite": "web/js/core/store.js:47",
+        "resolution": "prefix:aryaApp2.",
+        "reason": "axSnap(name) writes a named snapshot below the aryaApp2. namespace"
+      },
+      "?k": {
+        "allowed_callsites": [
+          "web/js/core/store.js:10",
+          "web/js/core/store.js:11",
+          "web/js/features/appicon.js:19",
+          "web/js/ui/perf.js:9",
+          "web/js/ui/perf.js:10"
+        ],
+        "resolves_to": [
+          "axIcon",
+          "axIconMatch",
+          "axLite",
+          "axLiteAuto"
+        ],
+        "reason": "literal keys are passed to small get/set helpers"
+      }
+    },
+    "indexed_db_names": [
+      "aryafit-lib"
+    ],
+    "shared_preferences_names": [
+      "arya_steps",
+      "arya_voice",
+      "arya_widget",
+      "arya_sync"
+    ],
+    "plan_level_properties": [
+      "coach",
+      "name",
+      "routes",
+      "rsum",
+      "schedMap",
+      "st",
+      "swaps",
+      "workoutEdits"
+    ],
+    "plan_level_false_positives": [
+      "checked",
+      "onchange",
+      "onclick",
+      "textContent"
+    ],
+    "stateless_ledger_rows": {
+      "L18": "web/js/features/weekly.js",
+      "L32": "web/js/core/native-ui.js"
+    },
+    "dynamic_storage_callsite_rules": {
+      "web/js/core/store.js:47": "aryaApp2.<name>"
+    },
+    "shared_preferences_declarations": {
+      "webview?": [],
+      "java_pref_constant_pattern": "String PREF = <literal>; resolved only when passed to getSharedPreferences",
+      "known_java_sources": [
+        "native/java/StepsPlugin.java",
+        "native/java/VoiceKit.java",
+        "native/java/WidgetKit.java",
+        "native/java/SyncFilePlugin.java"
+      ]
+    }
+  },
+  "evidence": {
+    "prior_prototype_report": "AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/SUPPORT/LEGACY_AST_CENSUS_RESULTS.md",
+    "prior_node": "v22.23.5",
+    "prior_js_html_sources_parsed": 74,
+    "prior_parse_failures": 0
+  },
+  "limitations": [
+    "Static source analysis is not an installed-app export, private-profile extraction or runtime test.",
+    "Cross-file keys and helper arguments are resolved only by the reviewed explicit resolutions above.",
+    "Native Java is inspected for SharedPreferences identifiers only; no Java source is executed.",
+    "RF1 real export, owner device recovery feasibility and any unknown real-export keys remain later evidence requirements."
+  ]
+}
