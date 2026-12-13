@@ -57,6 +57,15 @@ jobs:
           PY
           NEEDS=$(python -c "import json; m=json.load(open('$RUNNER_TEMP/update-preflight/manifest.json')); print(str(bool(m['build_affecting'] or m['deletion_needs_build'])).lower())")
           echo "needs_build=$NEEDS" >> "$GITHUB_OUTPUT"
+      - name: Install pinned YAML parser for workflow audit
+        working-directory: ${{ runner.temp }}/update-preflight/candidate
+        run: python -m pip install --disable-pip-version-check --no-input PyYAML==6.0.3
+      - name: Run candidate CI security guards
+        working-directory: ${{ runner.temp }}/update-preflight/candidate
+        run: |
+          python tools/ci/deprecated_fit_guard.py
+          python tools/ci/job_permissions_check.py
+          python -m unittest discover -s tools/ci/tests -p 'test_*.py' -v
       - name: Run updater adversarial tests in candidate
         working-directory: ${{ runner.temp }}/update-preflight/candidate
         run: python -m unittest discover -s tools/update/tests -p 'test_*.py' -v

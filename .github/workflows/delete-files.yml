@@ -85,6 +85,8 @@ jobs:
           protected_roots = (
               '.git',
               '.github',
+              'tools/update',
+              'tools/ci',
               'app',
               'gradle',
               'AERUNO_HANDOFF/legacy-reference',
@@ -229,7 +231,7 @@ jobs:
           if not isinstance(files, list) or not files or len(files) > 100:
               raise SystemExit('Invalid or empty deletion manifest.')
 
-          protected_roots = ('.git', '.github', 'app', 'gradle', 'AERUNO_HANDOFF/legacy-reference')
+          protected_roots = ('.git', '.github', 'tools/update', 'tools/ci', 'app', 'gradle', 'AERUNO_HANDOFF/legacy-reference')
           protected_files = {
               'AGENTS.md', 'START_HERE.md', 'README.md', '.gitignore',
               'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties',

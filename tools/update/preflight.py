@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 
 MAX_FILES = 2000
 MAX_EXPANDED = 50_000_000
-PROTECTED_PREFIXES = (".github/", "tools/update/", "aeruno_handoff/legacy-reference/")
+PROTECTED_PREFIXES = (".github/", "tools/update/", "tools/ci/", "aeruno_handoff/legacy-reference/")
 KEY_NAMES = {"keystore.properties", "local.properties", "google-services.json"}
 KEY_SUFFIXES = (".jks", ".keystore", ".p12", ".pfx", ".pem")
 BUILD_ROOTS = ("app/", "domain/", "gradle/")
