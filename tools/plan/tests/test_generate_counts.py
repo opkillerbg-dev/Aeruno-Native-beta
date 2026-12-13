@@ -71,6 +71,22 @@ class GenerateCountsTests(unittest.TestCase):
             self.assertEqual(historical["requirement_ids_mapped"], 229)
             self.assertEqual(historical["task_needs_graph_nodes_and_edges"], {"nodes": 146, "edges": 202})
             self.assertTrue(data["historical_review_comparison"]["comparison_notes"])
+            markers = {item["key"]: item["value"] for item in data["count_markers"]}
+            self.assertGreaterEqual(len(markers), 14)
+            self.assertEqual(markers["feature_rows"], 34)
+            self.assertEqual(markers["feature_R1"], 23)
+            self.assertEqual(markers["feature_LATER"], 7)
+            self.assertEqual(markers["feature_DROP"], 4)
+            self.assertEqual(markers["K_UK_AL_rows"], 70)
+            self.assertEqual(markers["tasks"], 145)
+            self.assertEqual(markers["task_graph_nodes"], 145)
+            self.assertEqual(markers["task_graph_edges"], 184)
+            self.assertEqual(markers["requirement_ids"], 260)
+            self.assertEqual(markers["test_ids"], 116)
+            self.assertEqual(markers["open_U"], 96)
+            self.assertEqual(markers["open_OD"], 5)
+            self.assertEqual(markers["open_G"], 7)
+            self.assertEqual(markers["open_EP"], 0)
 
     def test_ac3_seeded_count_mismatch_fails_check(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

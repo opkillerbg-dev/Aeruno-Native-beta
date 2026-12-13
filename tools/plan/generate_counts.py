@@ -18,7 +18,7 @@ from typing import Any
 
 TASK_RE = re.compile(r"^(?:P\d+[a-z]?|PAT)\.\d+$")
 TASK_REF_RE = re.compile(r"\b(?:P\d+[a-z]?|PAT)\.\d+\b")
-COUNT_MARKER_RE = re.compile(r"<!--\s*count:([a-z0-9_.-]+)\s*-->\s*(\d+)")
+COUNT_MARKER_RE = re.compile(r"<!--\s*count:([A-Za-z0-9_.-]+)\s*-->\s*(\d+)")
 TEST_FAMILY_RE = re.compile(r"^(T(?:-[A-Z0-9]+)+?)-?([A-Z]?\d{1,3})$")
 FAMILY_RE = re.compile(r"^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)-(\d{1,3})$")
 REQUIREMENT_FAMILIES = {

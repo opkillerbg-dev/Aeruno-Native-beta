@@ -2909,14 +2909,14 @@ These amendments reconcile the approved decisions. They do not close the open ow
 ## 17.1 Rules
 | ID | Rule |
 |---|---|
-| LED-01 | 34 rows, numbers L1–L34 stable. No row is added, merged, renumbered or removed. |
+| LED-01 | <!--count:feature_rows-->34 rows, numbers L1–L34 stable. No row is added, merged, renumbered or removed. |
 | LED-02 | Dispositions are owner-approved: R1, LATER or DROP. |
 | LED-03 | State remains Open until the acceptance criteria and evidence are complete. A disposition is not evidence of implementation. |
 | LED-04 | LATER and DROP are recorded by the owner's dated decisions. Silence is not approval. |
 | LED-05 | G-USE remains open: if the owner actually uses a feature scheduled later/dropped, review that use explicitly before Authority Transfer. |
 | LED-06 | A row closes only on its acceptance criteria plus logged evidence. UI completion alone closes nothing. |
 | LED-07 | Dropping a feature never drops its historical data. K, UK and AL dispositions are separate and remain subject to G-DISP/G-RECOV. |
-| LED-08 | Counts are generated from this table. The accepted disposition counts are 23 R1, 7 LATER and 4 DROP. |
+| LED-08 | Counts are generated from this table. The accepted disposition counts are <!--count:feature_R1-->23 R1, <!--count:feature_LATER-->7 LATER and <!--count:feature_DROP-->4 DROP. |
 
 ### 17.2 Owner-approved ledger
 “Beta” continues to mean required before SG-BETA under the detailed gate tables. Data identifiers remain as defined in LGX-11. The feature names, task IDs and detailed acceptance criteria below preserve the reviewed ledger; approved amendments are folded into the affected rows.
@@ -3769,10 +3769,12 @@ This section specifies; it adds no code and no workflow. The sandbox checks of E
 
 ## 22.1 Feature and count traceability
 
-- The stable feature ledger remains 34 rows (L1–L34).
-- Owner-approved dispositions are **23 R1 / 7 LATER / 4 DROP**. The previous 23/8/3 count is superseded because C-03 explicitly drops L21 file sync.
-- All 70 K/UK/AL data dispositions remain separate from feature scope and remain open until migration preview/review.
-- The previous static review reported 145 task records and 229 table-defined requirement IDs mapped. Those are 12 Dec baseline figures, not regenerated post-reconciliation counts. Regenerate using P0.8 `tools/plan/generate_counts.py` once implemented; the script must be deterministic and fail on seeded mismatches (AC1–AC6 in the original §23.8).
+- The stable feature ledger remains <!--count:feature_rows-->34 rows (L1–L34).
+- Owner-approved dispositions are **<!--count:feature_R1-->23 R1 / <!--count:feature_LATER-->7 LATER / <!--count:feature_DROP-->4 DROP**. The previous 23/8/3 count is superseded because C-03 explicitly drops L21 file sync.
+- All <!--count:K_UK_AL_rows-->70 K/UK/AL data dispositions remain separate from feature scope and remain open until migration preview/review.
+- The current §15 task tables contain <!--count:tasks-->145 task records. The current generator counts <!--count:task_graph_nodes-->145 task nodes and <!--count:task_graph_edges-->184 task-to-task edges in its expressly defined §15 `Needs` subgraph; this is not the broader cross-reference graph in §14–§16.
+- The generator finds <!--count:requirement_ids-->260 unique table-defined requirement IDs across its 20 counted families, and <!--count:test_ids-->116 table-defined test IDs. The earlier static review reported 229 requirement IDs mapped and a 146-node/202-edge broader graph on 12 Dec; those historical figures use a different mapping/graph method and are retained for traceability, not substituted into the current counts. Family-by-family definitions and the method are in `docs/log/COUNTS_LATEST.json` and `COUNTS_<date>.md`.
+- Current canonical open-item registers contain <!--count:open_U-->96 open [U], <!--count:open_OD-->5 open OD, <!--count:open_G-->7 open G owner gates, and <!--count:open_EP-->0 open EP proposals. These are counts of the §21.3/§19.3/EP definition tables, not proof that device or owner evidence has been completed.
 - Requirement/test/task cross-references must be rerun after the actual final section files and this amendment layer are assembled. Do not mark a crosswalk “passed” just because it existed in the old review.
 
 ## 22.2 Traceability amendments to carry through
