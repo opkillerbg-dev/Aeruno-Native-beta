@@ -26,6 +26,12 @@ class PreflightTests(unittest.TestCase):
                     z.writestr(name, data)
         return self.zip_path
 
+    def with_workflow_metadata(self, manifest):
+        # GitHub Actions sets these variables automatically on the runner.
+        manifest["source_commit"] = os.getenv("GITHUB_SHA", "local")
+        manifest["build_run_id"] = os.getenv("GITHUB_RUN_ID", "local")
+        return manifest
+
     def reject(self, entries, text=None):
         self.make_zip(entries)
         with self.assertRaises(preflight.Reject) as cm:
@@ -107,7 +113,7 @@ class PreflightTests(unittest.TestCase):
     def test_apply_rechecks_manifest_and_does_not_execute_zip_code(self):
         self.make_zip([("pwn.py", b"from pathlib import Path\nPath('EXECUTED').write_text('yes')\n"),
                        ("data.txt", b"new-data")])
-        manifest = preflight.inspect_zip(self.zip_path, self.root)
+        manifest = self.with_workflow_metadata(preflight.inspect_zip(self.zip_path, self.root))
         manifest["build_status"] = "not_required"
         mp = Path(self.tmp.name) / "manifest.json"
         mp.write_text(json.dumps(manifest), encoding="utf-8")
@@ -118,7 +124,7 @@ class PreflightTests(unittest.TestCase):
 
     def test_apply_rejects_zip_changed_after_preflight(self):
         self.make_zip([("keep.txt", b"new")])
-        manifest = preflight.inspect_zip(self.zip_path, self.root)
+        manifest = self.with_workflow_metadata(preflight.inspect_zip(self.zip_path, self.root))
         mp = Path(self.tmp.name) / "manifest.json"
         mp.write_text(json.dumps(manifest), encoding="utf-8")
         self.make_zip([("keep.txt", b"tampered")])
@@ -128,7 +134,7 @@ class PreflightTests(unittest.TestCase):
 
     def test_apply_refuses_non_main(self):
         self.make_zip([("new.txt", b"x")])
-        manifest = preflight.inspect_zip(self.zip_path, self.root)
+        manifest = self.with_workflow_metadata(preflight.inspect_zip(self.zip_path, self.root))
         mp = Path(self.tmp.name) / "manifest.json"
         mp.write_text(json.dumps(manifest), encoding="utf-8")
         old = os.environ.get("GITHUB_REF_NAME")
