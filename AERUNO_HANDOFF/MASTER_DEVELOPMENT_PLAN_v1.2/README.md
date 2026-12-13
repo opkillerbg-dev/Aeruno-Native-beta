@@ -1,26 +1,43 @@
-# AERUNO Native — Master Development Plan v1.2 (working draft)
+# AERUNO Native — Master Development Plan v1.2
 
-**Repository baseline inspected:** `opkillerbg-dev/Aeruno-Native-beta`, branch `main`, commit `f96535a1d9c10e1f6a95aa979db76d7d0804e8bf` (live comparison on 10 Dec 2026: identical; zero commits ahead/behind).
+**Status:** working draft; sections 1–23 exist, but the complete plan is not approved or frozen.  
+**Current owner-decision baseline:** 13 December 2026.  
+**Repository baseline checked:** `d53db87d0c6c9617334b47b1f1f7531869ceab06`.
 
-## Current document state
+## Read order
 
-- `01_SECTIONS_1-4_INTEGRATED.md` — integrated 7 Dec 2026.
-- `02_SECTIONS_5-9_INTEGRATED.md` — integrated 7 Dec 2026, including the corrections and Part 2 amendments.
-- `03_SECTIONS_10-16_CLEAN.md` — audit-corrected Part 2 with the obsolete resume/completion/audit appendices removed and its cross-references cleaned on 10 Dec 2026.
-- `MASTER_DEVELOPMENT_PLAN_v1.2_DRAFT_SECTIONS_1-16.md` — combined reading copy of the three section files above.
-- `SUPPORT/` — audit disposition, change log, open owner decisions, unverified items, Legacy census notes, and historical references.
+1. `OWNER_APPROVED_INTEGRATION_2026-12-13.md` — controlling record of the owner's current approvals, overrides and unresolved decisions.
+2. `05_SECTION_19_OWNER_DECISIONS.md` — original decision-register structure; reconcile its older OPEN labels with the 13 December integration record.
+3. `01_SECTIONS_1-4_INTEGRATED.md` — product, architecture and system overview.
+4. `02_SECTIONS_5-9_INTEGRATED.md` — settings, data model, Authority Transfer, migration, backup and restore.
+5. `03_SECTIONS_10-16_CLEAN.md` — identity, signing, security, CI, GPS/steps, QA, tasks and gates.
+6. `04_SECTIONS_17-18.md` — feature ledger and risk register.
+7. `06_SECTION_20_MILESTONES.md`, `07_SECTION_21_EVIDENCE_UNVERIFIED.md`, and `08_SECTIONS_22-23.md` — milestones, evidence, traceability and governance.
+8. `09_APPENDICES.md` and `SUPPORT/` — conventions, tests, audit reports, patch history and source material.
 
-**Not complete:** Part 3 (sections 17–23), final cross-part assembly, full-plan independent review and owner approval. This folder is not a frozen implementation baseline.
+## Current authority
+
+The 13 December owner integration record supersedes earlier conflicting statuses and proposal labels where it explicitly records a decision. Historical checklists remain as historical evidence; they are not the current decision register. No approval is inferred from silence.
+
+Individual decisions approved so far include Path A carry-forward, signing Option A subject to tests, the agreed backup/privacy rules, Authority Transfer rules, the Release 1 feature dispositions and the multi-theme direction with Old Money Light first. The exact production application ID, device-evidence-dependent choices, migration-field dispositions, actual transfer/retirement approvals and whole-plan approval remain open. See the integration record for the full list.
 
 ## Important boundaries
 
-- Path A (Kotlin + Jetpack Compose) and owner decisions D23–D26 remain unchanged.
-- The 34-row feature ledger remains intact; do not silently remove or redefine a row.
-- `[O]` is an owner decision; `[I]` is an engineering proposal; `[OPEN]` requires the owner's decision; `[U]` is unverified; `[S]` means a test was actually run and its command/evidence is recorded.
-- A defined test is not a passed test. No Android build, CI workflow, real-device test, Health Connect test, GPS test, migration test or backup-provider test was run by this documentation update.
-- The repository remains the native prototype. This package adds planning documents only; it does not implement the listed features or change app code.
-- `AERUNO_HANDOFF/legacy-reference/` remains read-only. No Legacy files are included in the update.
+- The plan is not an implementation authorisation by itself. A-01 (whole-plan approval/freeze) remains open.
+- Do not edit the Legacy reference source.
+- Do not modify app code, Gradle, workflows or manifests during documentation reconciliation.
+- Keep `[O]`, `[I]`, `[OPEN]`, `[U]` and `[S]` evidence meanings intact. A planned test is not a passed test.
+- Reconcile the current integration record into the individual canonical sections, regenerate the combined plan and counts, perform an independent consistency check, then present the complete plan for explicit owner approval.
 
-## What to read next
+## Plan files
 
-Start with the combined reading copy, then consult the relevant part file. Use `SUPPORT/OPEN_OWNER_DECISIONS_UPDATED_2026-12-07.md` (canonical) for owner decisions and `SUPPORT/UNVERIFIED_ITEMS_AFTER_PART2_AUDIT.md` for tests and evidence gaps. Section 17–23 work should begin only from this integrated draft, not from the 5 Dec Part 2 original.
+- `01_SECTIONS_1-4_INTEGRATED.md`
+- `02_SECTIONS_5-9_INTEGRATED.md`
+- `03_SECTIONS_10-16_CLEAN.md`
+- `04_SECTIONS_17-18.md`
+- `05_SECTION_19_OWNER_DECISIONS.md`
+- `06_SECTION_20_MILESTONES.md`
+- `07_SECTION_21_EVIDENCE_UNVERIFIED.md`
+- `08_SECTIONS_22-23.md`
+- `09_APPENDICES.md`
+- `MASTER_DEVELOPMENT_PLAN_v1.2_DRAFT_SECTIONS_1-16.md` — combined reading copy; regenerate after section-level reconciliation.

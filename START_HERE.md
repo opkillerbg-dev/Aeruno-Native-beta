@@ -1,52 +1,50 @@
-# START HERE — AERUNO Native project
+# START HERE — AERUNO Native
 
-**Status updated: 10 December 2026**  
+**Status updated:** 13 December 2026  
 **Repository:** `opkillerbg-dev/Aeruno-Native-beta` · branch `main`  
-**Verified baseline:** `f96535a1d9c10e1f6a95aa979db76d7d0804e8bf` (live `main` compared on 10 Dec 2026; identical, zero commits ahead/behind).  
-**Current master-plan draft:** `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/`.
+**Latest verified documentation baseline:** `d53db87d0c6c9617334b47b1f1f7531869ceab06`  
+**Master plan:** `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/`
 
-## Read this first
+## Current status
 
-The v1.2 working plan now has integrated sections **1–16**. Part 3 (sections 17–23), final assembly, independent full-plan review and owner approval are still pending. The plan is **not frozen** and is not yet the approved implementation baseline.
+The v1.2 plan has working drafts for sections 1–23. Individual owner decisions were recorded on 13 December 2026 and the decision update was successfully applied to `main`. The current controlling integration record is:
+
+`AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/OWNER_APPROVED_INTEGRATION_2026-12-13.md`
+
+The complete v1.2 plan is **still a draft and is not frozen**. A-01 (whole-plan approval) remains open. Some older section text and historical checklists still show pre-decision statuses; read the 13 December integration record as the controlling status until those sections are reconciled.
+
+## Read in this order
 
 1. `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/README.md` — plan status and reading order.
-2. `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/MASTER_DEVELOPMENT_PLAN_v1.2_DRAFT_SECTIONS_1-16.md` — combined reading copy.
-3. `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/01_SECTIONS_1-4_INTEGRATED.md` — executive summary, decisions and architecture.
-4. `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/02_SECTIONS_5-9_INTEGRATED.md` — settings, storage/provenance, Authority Transfer, migration and backup.
-5. `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/03_SECTIONS_10-16_CLEAN.md` — identity, security/update process, GPS/steps, QA, dependencies, phases and gates.
-6. `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/SUPPORT/` — audit, change history, owner decisions and unverified evidence.
+2. `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/OWNER_APPROVED_INTEGRATION_2026-12-13.md` — current owner approvals, overrides and open decisions.
+3. `docs/log/2026-12-13_owner-decisions-plan-v1.2.md` — dated decision evidence.
+4. `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/MASTER_DEVELOPMENT_PLAN_v1.2_DRAFT_SECTIONS_1-16.md` — combined working copy of sections 1–16.
+5. The individual section files for authoritative detail, plus `08_SECTIONS_22-23.md` for governance, traceability and proposed corrections.
+6. `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/SUPPORT/` — audit reports, patch list, evidence gaps and historical source material.
 
-**Do not treat the plan's proposals as owner-approved decisions.** `[O]` means owner approved, `[I]` means engineering proposal, `[OPEN]` requires the owner, and `[U]` means unverified. A test listed in the plan is not a passed test.
+## Approval and evidence rules
+
+- `[O]` = explicit owner decision; `[I]` = engineering proposal; `[OPEN]` = unresolved owner decision; `[U]` = unverified; `[S]` = actually tested with its evidence recorded.
+- Silence never approves a proposal or default.
+- A successful CI build proves that the workflow built the APK and passed its listed checks; it does not prove the app works on the owner's phone.
+- Do not call a proposed test passed. Keep unknowns open until the stated evidence exists.
 
 ## Product and architecture
 
-AERUNO is a personal Android fitness app. The existing Legacy app is the working functional reference. The owner selected **Path A — Kotlin + Jetpack Compose** on 23 November 2026. Native is a separate app and is still a prototype; feature parity, migration, Authority Transfer and production cutover have not happened.
+AERUNO is a private, single-user Android fitness app. The owner selected **Path A — Kotlin + Jetpack Compose** on 23 November 2026. Native remains a prototype; feature parity, migration, Authority Transfer and production cutover have not happened. The Legacy app and `AERUNO_HANDOFF/legacy-reference/` are read-only and must not be modified from this repository.
 
-The master plan's four delivery stages are Native Beta with Authority Transfer, Release 1 candidate, cutover acceptance and Legacy retirement. Legacy stays available until its retirement gate is explicitly approved. The frozen Legacy source under `AERUNO_HANDOFF/legacy-reference/` is read-only; never edit it from this repository.
+The delivery stages remain Native Beta with Authority Transfer, Release 1 candidate, cutover acceptance and Legacy retirement. Retirement is a separate final stage and cannot happen before the approved cutover conditions are met.
 
-## Current design checkpoint
+## Design direction
 
-G01 Plan Task 1 (canonical day model and progress metrics) and Task 2 (Weekly Rhythm) are approved at the HTML prototype/design level. Task 3 — Full Plan Calendar — has not started. The latest approved reference remains `design/plan-screen/aeruno_g01_v06_1c_2_2_e_final_qa.html`. These files are design/interaction specifications, not native Compose implementation.
+Finish **Old Money Light** first. The theme architecture must support additional light and dark themes later. Keep basic appearance and FX controls; the separate full Glass Studio editor is dropped. Do not treat the original single-palette specification as a permanent restriction on future themes.
 
-See `AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md`, `AERUNO_HANDOFF/VISUAL_REFERENCE_PACK_GUIDE.md` and `design/plan-screen/G01_V06.1C_TASK_1_2_APPROVED_STATUS_2026-11-29.md` for the existing checkpoint and evidence.
+## Current engineering boundary
 
-## Working rules
+No application code, Gradle configuration, manifest, GitHub workflow or Legacy file changes are authorised by the 13 December documentation decisions. The complete plan must first be reconciled, independently reviewed and explicitly approved (A-01), then the M0 entry gates must pass.
 
-- Inspect source before making changes. Preserve existing functionality and established requirements.
-- The owner makes architecture, identity, signing, design and release decisions. Do not silently resolve conflicts.
-- Keep changes small and reviewable. Record changes and evidence in `docs/log/` when implementing code.
-- Do not claim a screen is implemented because an HTML prototype exists.
-- Do not claim smoothness or device compatibility without actual owner-phone evidence.
-- No secrets, keystores, passwords, tokens, personal data or personal backups in this public repository.
-- Keep `.github/` workflow files out of normal `update.zip` packages; the current workflow skips them.
-- The older `AERUNO_HANDOFF/ROADMAP.md` and `IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md` remain useful for G01 design process and background. For the v1.2 technical phase sequence, use the v1.2 plan folder. P0.6 explicitly schedules reconciliation of stale prototype-era instructions before implementation.
+## Repository workflow
 
-## Current repository implementation status
+The owner places one `update.zip` at the repository root. The `Apply update` workflow unpacks the files, commits them and starts `Build debug APK`. Keep ZIP paths relative to the repository, never include `.github/` workflow files, credentials, signing material, personal data or backups. Check the Actions result and changed paths after every update.
 
-The repository still contains the native prototype and its Compose/design-quality experiments. This update only adds planning and handoff documents; it does not add product features, change Gradle, alter the manifest, change CI or build an APK. The first engineering phase is P0 in v1.2, subject to completion and owner approval of the full plan.
-
-## Build and update workflow
-
-The **Build debug APK** workflow builds the current debug prototype. A green build proves compilation and configured checks, not feature completeness or device smoothness.
-
-The **Apply update** workflow expects one file named `update.zip` uploaded to the repository root. Entries must be exact repository-relative paths with no enclosing folder. `.github/` files are skipped and must be added by hand. The workflow commits the extracted content and attempts to start the debug build. Review the contents of any update ZIP before uploading it.
+For the latest verified status, inspect the `main` branch and GitHub Actions directly; dates and commit hashes in older notes are historical snapshots.
