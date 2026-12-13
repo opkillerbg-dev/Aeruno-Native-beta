@@ -70,14 +70,20 @@ def safe_target(root: Path, rel: str) -> Path:
     return target
 
 def existing_casefold_map(root: Path) -> dict[str, str]:
-    result = {}
+    result: dict[str, str] = {}
     for base, dirs, files in os.walk(root, followlinks=False):
         dirs[:] = [d for d in dirs if d != ".git"]
         for name in files + dirs:
-            p = (Path(base) / name).relative_to(root).as_posix()
-            if p == "update.zip":
+            path = (Path(base) / name).relative_to(root).as_posix()
+            if path == "update.zip":
                 continue
-            result.setdefault(p.casefold(), p)
+            folded = path.casefold()
+            previous = result.get(folded)
+            if previous is not None and previous != path:
+                raise Reject(
+                    f"repository already contains a case-folding collision: {previous} / {path}"
+                )
+            result[folded] = path
     return result
 
 def read_delete_list(data: bytes, repo_root: Path) -> list[str]:
