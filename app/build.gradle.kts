@@ -37,7 +37,7 @@ android {
         }
         getByName("release") {
             // Temporary validation identity only. OD-01 and production signing remain OPEN.
-            applicationIdSuffix = ".release-placeholder"
+            applicationIdSuffix = ".releaseplaceholder"
             versionNameSuffix = "-release-placeholder"
             isMinifyEnabled = false
         }

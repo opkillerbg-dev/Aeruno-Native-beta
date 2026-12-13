@@ -85,7 +85,7 @@ jobs:
             echo "- debug package: com.aeruno.nativeprototype (checked in APK)"
             echo "- spike package: com.aeruno.nativeprototype.spike (diagnostics only)"
             echo "- D09 writer package: com.aeruno.nativeprototype.spikewriter (separate test app)"
-            echo "- release-placeholder package: com.aeruno.nativeprototype.release-placeholder (unsigned validation only; not for installation)"
+            echo "- release-placeholder package: com.aeruno.nativeprototype.releaseplaceholder (unsigned validation only; not for installation)"
             echo "- spike isolation: source and APK checks passed"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

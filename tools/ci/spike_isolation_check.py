@@ -86,7 +86,7 @@ def verify_apks(aapt2: Path, debug: Path, spike: Path, release: Path, writer: Pa
     expected = {
         debug: "com.aeruno.nativeprototype",
         spike: "com.aeruno.nativeprototype.spike",
-        release: "com.aeruno.nativeprototype.release-placeholder",
+        release: "com.aeruno.nativeprototype.releaseplaceholder",
         writer: "com.aeruno.nativeprototype.spikewriter",
     }
     for apk, package in expected.items():
