@@ -1,5 +1,5 @@
 name: Build debug APK
-# Builds a DEBUG apk only. No secrets, no release signing. The apk is saved as the artifact "aeruno-native-debug-apk".
+# Debug APK only. No secrets, no release signing. Unit tests and APK build are separate jobs.
 on:
   push:
     branches: [main]
@@ -8,7 +8,22 @@ on:
 permissions:
   contents: read
 jobs:
+  unit:
+    name: Unit tests (app + domain)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run unit tests and domain boundary guard
+        run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :domain:test
+
   build:
+    name: Debug APK
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -32,10 +47,8 @@ jobs:
           fi
           ls "$ANDROID_HOME/platforms"
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.13'
       - name: Build debug APK
-        run: gradle --no-daemon --stacktrace -PbuildNumber=${{ github.run_number }} assembleDebug
+        run: ./gradlew --no-daemon --stacktrace -PbuildNumber=${{ github.run_number }} assembleDebug
       - name: Check the APK (app id, minSdk) and name it
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
@@ -49,10 +62,10 @@ jobs:
           cp "$APK" "AerunoNative-build${GITHUB_RUN_NUMBER}-debug.apk"
           {
             echo "### AERUNO Native prototype, build ${GITHUB_RUN_NUMBER} (debug)"
-            echo "- package: \`com.aeruno.nativeprototype\` (checked in the built APK)"
+            echo "- package: com.aeruno.nativeprototype (checked in the built APK)"
             echo "- minSdk: 31 (checked in the built APK)"
-            echo "- file: \`AerunoNative-build${GITHUB_RUN_NUMBER}-debug.apk\`"
-            echo "- each build is signed with a fresh debug key: uninstall the previous prototype before installing the next"
+            echo "- file: AerunoNative-build${GITHUB_RUN_NUMBER}-debug.apk"
+            echo "- debug build only; no production signing identity is configured"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "AerunoNativePrototype"
-include(":app")
+include(":app", ":domain")

@@ -44,4 +44,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.haze) // N03: backdrop blur, used only inside ui/glass/GlassSurface.kt
+    compileOnly(libs.healthConnectClient) // P0.2: compile compatibility check only; not packaged in the APK
+
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutinesTest)
 }
