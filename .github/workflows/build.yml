@@ -27,6 +27,7 @@ jobs:
       - name: Run CI guard unit tests and workflow audit
         run: |
           python -m unittest discover -s tools/ci/tests -p 'test_*.py' -v
+          python tools/ci/spike_isolation_check.py --source-only
           python tools/ci/job_permissions_check.py
       - name: Run update pipeline adversarial tests
         run: python -m unittest discover -s tools/update/tests -p 'test_*.py' -v
@@ -62,30 +63,42 @@ jobs:
           fi
           ls "$ANDROID_HOME/platforms"
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-      - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace -PbuildNumber=${{ github.run_number }} assembleDebug
-      - name: Check the APK (app id, minSdk) and name it
+      - name: Build debug, spike, release-placeholder and D09 writer APKs
+        run: ./gradlew --no-daemon --stacktrace -PbuildNumber=${{ github.run_number }} :app:assembleDebug :app:assembleSpike :app:assembleRelease :spikewriter:assembleDebug
+      - name: Check package IDs, permissions and spike isolation
         run: |
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          test -f "$APK" || { echo "::error::APK not found"; exit 1; }
+          set -euo pipefail
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          "$AAPT" dump badging "$APK" > /tmp/badging.txt
-          grep -m1 "^package:" /tmp/badging.txt
-          grep -q "package: name='com.aeruno.nativeprototype'" /tmp/badging.txt || { echo "::error::wrong application id"; exit 1; }
-          grep -i "sdkversion" /tmp/badging.txt
-          grep -Eiq "(^|[^a-z])(min)?sdkversion:'31'" /tmp/badging.txt || { echo "::error::minSdk is not 31"; exit 1; }
-          cp "$APK" "AerunoNative-build${GITHUB_RUN_NUMBER}-debug.apk"
+          RELEASE_APK=$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | sort | head -1)
+          test -n "$RELEASE_APK" || { echo "::error::Release-placeholder APK not found"; exit 1; }
+          python tools/ci/spike_isolation_check.py \
+            --aapt2 "$AAPT" \
+            --debug-apk app/build/outputs/apk/debug/app-debug.apk \
+            --spike-apk app/build/outputs/apk/spike/app-spike.apk \
+            --release-apk "$RELEASE_APK" \
+            --writer-apk spikewriter/build/outputs/apk/debug/spikewriter-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "AerunoNative-build${GITHUB_RUN_NUMBER}-debug.apk"
+          cp app/build/outputs/apk/spike/app-spike.apk "AerunoNative-build${GITHUB_RUN_NUMBER}-spike-test-only.apk"
+          cp spikewriter/build/outputs/apk/debug/spikewriter-debug.apk "AerunoNative-build${GITHUB_RUN_NUMBER}-step-writer-test-only.apk"
           {
-            echo "### AERUNO Native prototype, build ${GITHUB_RUN_NUMBER} (debug)"
-            echo "- package: com.aeruno.nativeprototype (checked in the built APK)"
-            echo "- minSdk: 31 (checked in the built APK)"
-            echo "- file: AerunoNative-build${GITHUB_RUN_NUMBER}-debug.apk"
-            echo "- debug build only; no production signing identity is configured"
+            echo "### AERUNO Native build ${GITHUB_RUN_NUMBER}"
+            echo "- debug package: com.aeruno.nativeprototype (checked in APK)"
+            echo "- spike package: com.aeruno.nativeprototype.spike (diagnostics only)"
+            echo "- D09 writer package: com.aeruno.nativeprototype.spikewriter (separate test app)"
+            echo "- release-placeholder package: com.aeruno.nativeprototype.release-placeholder (unsigned validation only; not for installation)"
+            echo "- spike isolation: source and APK checks passed"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: aeruno-native-debug-apk
           path: AerunoNative-build*-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aeruno-native-p0-5-spike-test-apks
+          path: |
+            AerunoNative-build*-spike-test-only.apk
+            AerunoNative-build*-step-writer-test-only.apk
           if-no-files-found: error
 
   deprecated-fit-guard:

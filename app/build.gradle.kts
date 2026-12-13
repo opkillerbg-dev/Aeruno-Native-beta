@@ -28,7 +28,21 @@ android {
     buildFeatures {
         compose = true
     }
-    // No release signing and no release config on purpose: debug builds only.
+    buildTypes {
+        create("spike") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".spike"
+            versionNameSuffix = "-spike"
+            isDebuggable = true
+        }
+        getByName("release") {
+            // Temporary validation identity only. OD-01 and production signing remain OPEN.
+            applicationIdSuffix = ".release-placeholder"
+            versionNameSuffix = "-release-placeholder"
+            isMinifyEnabled = false
+        }
+    }
+    // Release remains unsigned. No production identity or signing key is configured.
 }
 
 kotlin {
@@ -45,6 +59,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.haze) // N03: backdrop blur, used only inside ui/glass/GlassSurface.kt
     compileOnly(libs.healthConnectClient) // P0.2: compile compatibility check only; not packaged in the APK
+
+    add("spikeImplementation", libs.healthConnectClient)
+    add("spikeImplementation", libs.coroutinesAndroid)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutinesTest)
