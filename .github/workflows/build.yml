@@ -24,8 +24,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Run update pipeline adversarial tests
         run: python -m unittest discover -s tools/update/tests -p 'test_*.py' -v
-      - name: Run update pipeline adversarial tests
-        run: python -m unittest discover -s tools/update/tests -p 'test_*.py' -v
       - name: Run unit tests and domain boundary guard
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :domain:test
 
