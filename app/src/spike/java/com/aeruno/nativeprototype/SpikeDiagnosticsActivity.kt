@@ -160,7 +160,7 @@ class SpikeDiagnosticsActivity : ComponentActivity(), SensorEventListener, Locat
         }
         activityScope.launch {
             try {
-                val granted = client.getGrantedPermissions()
+                val granted = client.permissionController.getGrantedPermissions()
                 if (readStepsPermission !in granted) {
                     healthSummary.value = "READ_STEPS is not granted. Tap the permission button first."
                     return@launch

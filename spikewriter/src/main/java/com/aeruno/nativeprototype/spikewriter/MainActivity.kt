@@ -77,7 +77,7 @@ private fun StepWriterScreen() {
                 null
             }
             client?.let { hc ->
-                granted = runCatching { writePermission in hc.getGrantedPermissions() }.getOrDefault(false)
+                granted = runCatching { writePermission in hc.permissionController.getGrantedPermissions() }.getOrDefault(false)
             }
         }
     }
@@ -114,7 +114,7 @@ private fun StepWriterScreen() {
                                 status = "Health Connect is unavailable."
                             } else {
                                 try {
-                                    val hasPermission = writePermission in hc.getGrantedPermissions()
+                                    val hasPermission = writePermission in hc.permissionController.getGrantedPermissions()
                                     if (!hasPermission) {
                                         granted = false
                                         status = "WRITE_STEPS is not granted. Nothing was deleted."
@@ -155,7 +155,7 @@ private fun StepWriterScreen() {
                             return@launch
                         }
                         try {
-                            val hasPermission = writePermission in hc.getGrantedPermissions()
+                            val hasPermission = writePermission in hc.permissionController.getGrantedPermissions()
                             if (!hasPermission) {
                                 granted = false
                                 status = "WRITE_STEPS is no longer granted. No record was written."
