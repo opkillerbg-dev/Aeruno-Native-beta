@@ -2,7 +2,7 @@
 
 **Target:** Native Android app using Kotlin + Jetpack Compose.  
 **Owner decision:** Path A selected on 2026-11-23.  
-**Current project phase:** Finish and approve the G01 Plan design flow; then pass native foundation gates and implement approved feature slices.
+**Current plan authority:** the v1.2 canonical review draft is the source of task order and gates. A-01 remains open; this companion does not authorise implementation. G01 design approvals remain limited to Plan Task 1 and Task 2.
 
 This plan explains how the current HTML design work becomes a real native Android app. It is the execution companion to `OWNER_ARCHITECTURE_DECISION_2026-11-23.md`.
 
@@ -35,7 +35,7 @@ The Plan area should be designed as one connected user journey before its full n
 | Order | Design task | Current status / purpose |
 |---|---|---|
 | G01 Plan main screen | Main programme identity, week navigation, rhythm, selected session and upcoming sessions | Existing V03 baseline and research; keep as current reference, review status separately |
-| Manage Plan | Programme-level management actions | V05.2.1 is the current owner-reviewed design baseline |
+| Manage Plan | Programme-level management actions | V05.2.1 must be revised to match approved Plan logic/metrics before it is submitted for approval |
 | G01 V06 Day Actions | Selected-day context, edit, swap, reschedule, finish/reopen | **Next design task** |
 | G01 V07 Full Plan Calendar | Full-programme overview and date/day navigation | Follows Day Actions |
 | G01 Plan system review | Main Plan + Manage + Day Actions + Full Plan Calendar; verify states and cross-navigation | Required before closing the Plan design package |
@@ -60,14 +60,14 @@ Path A has been selected, but the native prototype is still a prototype. Before 
 
 - Inspect the current Compose source and N04 progressive top-blur implementation.
 - Finish the N04 build/device review gate or document a concrete replacement decision.
-- Complete the native N05 benchmark or a documented equivalent relevant to AERUNO's real screen effects. Compare the glass, translucent and solid surfaces under repeatable conditions; do not claim native smoothness without measured results on the owner's phone.
+- Complete the S1 performance comparison specified by the canonical plan. N05 is superseded; do not treat it as a separate required milestone. Compare effects under repeatable conditions and do not claim smoothness without measurement on the owner's phone.
 - Confirm CI builds the current native app and produces a debug APK.
 - Establish the Compose app shell and canonical navigation: Today · Plan · Train · Progress · Me.
 - Translate the approved design tokens and bundled AERUNO fonts into the Compose theme. Do not add remote font dependencies.
 - Define a consistent state/navigation pattern and reusable primitives only after the actual screens establish what is needed.
 - Review accessibility, system insets, larger text, reduced motion, back behaviour and dark/light system interactions.
 
-The N04/N05 work is a native-quality validation gate, not a reconsideration of Path A versus Path B. If a serious blocker appears, document evidence and ask the owner before changing direction.
+N04 and S1 are native-quality validation checks, not a reconsideration of Path A versus Path B. N04 closes only after the owner's phone GO/NO-GO or a dated waiver is recorded. If a serious blocker appears, document evidence and ask the owner before changing direction.
 
 ---
 
@@ -78,7 +78,7 @@ Before or as part of the first real feature slice, define the minimum shared fou
 - Kotlin data models for plans, scheduled days, exercises, workout logs, runs, steps, goals and settings.
 - Repository interfaces separating UI from storage and Android services.
 - State holders/ViewModels and one-way UI state/event flow.
-- Persistence and schema versioning. Room is the current migration-plan proposal for structured records; DataStore is the proposal for settings/preferences. Validate the final boundaries before committing the schema.
+- Persistence and schema versioning. Room is the source of truth for portable app data and portable settings. DataStore is limited to device-local preferences/state. Portable settings must be included in the AERUNO-managed export and round-trip tests.
 - Unit-test structure for business rules and migration edge cases.
 - Date/time rules, time zones, day rollover and background update behaviour.
 - Backup/export envelope and compatibility strategy with the legacy format.
@@ -100,7 +100,7 @@ Each slice includes native UI, Kotlin logic, data, Android integration where req
 | 5 | Steps and activity | All-day step recording, permissions, boot/restart, daily totals and history |
 | 6 | Progress and history | Aggregates, charts, weekly review, personal records, recovery/volume insights |
 | 7 | Profile and settings | Goals, profile, preferences, appearance, notifications, voice, help |
-| 8 | Supporting integrations | Widgets, file sync, import/export, sharing and other inventory items |
+| 8 | Supporting integrations | Widgets,  import/export, sharing and other inventory items |
 
 Reorder only for genuine technical dependencies, and record why. A feature is not marked migrated because its screen exists; its behaviour and data must also be verified.
 

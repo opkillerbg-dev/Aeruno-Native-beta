@@ -6,11 +6,11 @@ This file adds current repository/build observations to the 12 December evidence
 
 | Evidence ID | Check | Result | What it proves / does not prove |
 |---|---|---|---|
-| EV-13 | Live GitHub `main` inspected on 13 Dec 2026. | Head `741fd67c194ccf8d08e1c3ef349fb987b52c9cfd`; commit message `Apply update.zip (5 files changed) [skip ci]`. | Confirms the 13 Dec integration record, updated plan README/START_HERE and log were applied. This is the repository baseline for this reconciliation pass. |
-| EV-14 | Apply-update workflow run #29. | Success on 13 Dec 2026. | Confirms update ZIP extraction/commit completed. It does not run Gradle itself or prove app behaviour. |
-| EV-15 | Build debug APK workflow run #35 on `741fd67`. | Success on 13 Dec 2026. Build, key/secret guard, APK inspection and artifact upload completed. | Confirms the current debug prototype compiles and passes the workflow's declared checks. The workflow checks `com.aeruno.nativeprototype` and `minSdk 31`; it does not validate the future production ID, production key, device behaviour or product features. |
+| EV-13 | Live GitHub `main` inspected on 13 Dec 2026. | Head `5bc619056b6789d5b54dca19c010c14354017428`; commit message `Apply update.zip (14 files changed) [skip ci]`. | Confirms the 13 Dec documentation update package was applied. This is the repository baseline for this reconciliation pass. |
+| EV-14 | Apply-update workflow run #30. | Success on 13 Dec 2026. | Confirms update ZIP extraction/commit completed. It does not run Gradle itself or prove app behaviour. |
+| EV-15 | Build debug APK workflow run #36 on `5bc619056b6789d5b54dca19c010c14354017428`. | Success on 13 Dec 2026. Build, key/secret guard, APK inspection and artifact upload completed. | Confirms the current debug prototype compiles and passes the workflow's declared checks. The workflow checks `com.aeruno.nativeprototype` and `minSdk 31`; it does not validate the future production ID, production key, device behaviour or product features. |
 
-Links: [commit EV-13](https://github.com/opkillerbg-dev/Aeruno-Native-beta/commit/741fd67c194ccf8d08e1c3ef349fb987b52c9cfd) · [Apply update #29](https://github.com/opkillerbg-dev/Aeruno-Native-beta/actions/runs/49094801903) · [Debug build #35](https://github.com/opkillerbg-dev/Aeruno-Native-beta/actions/runs/49094823437).
+Links: [commit EV-13](https://github.com/opkillerbg-dev/Aeruno-Native-beta/commit/5bc619056b6789d5b54dca19c010c14354017428) · [Apply update #30](https://github.com/opkillerbg-dev/Aeruno-Native-beta/actions/runs/49096340877) · [Debug build #36](https://github.com/opkillerbg-dev/Aeruno-Native-beta/actions/runs/49096354122).
 
 ## 21.2 Prior static review evidence retained
 

@@ -1,3 +1,5 @@
+> **Current evidence note (13 Dec 2026):** the latest verified debug workflow before Stage 1 documentation-only changes is Build debug APK #36 on commit `5bc619056b6789d5b54dca19c010c14354017428`. It passed the key/secret guard, Gradle build, APK ID/minSdk inspection and artifact upload. It checks the temporary prototype ID `com.aeruno.nativeprototype` and minSdk 31 only; it is not a phone, production signing, feature, backup or migration test. The later Stage 1 documentation commit does not inherit this build evidence.
+
 # Pinned versions (N01)
 
 Looked up on 2026-11-19 in the official Android and Gradle release pages. **Compiled together successfully** in GitHub Actions run "Build debug APK #4" (2026-11-19, commit 93a3528): `assembleDebug` succeeded, and the APK installed and opened on the owner's Android 16 phone. If a build fails because of a version, change it here and in `gradle/libs.versions.toml`, and log why.

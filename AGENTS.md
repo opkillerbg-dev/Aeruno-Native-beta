@@ -6,13 +6,13 @@ Read `START_HERE.md` and the documents in `AERUNO_HANDOFF/` before suggesting or
 
 1. **Inspect before you act.** Open the real files. Repo documentation can be stale; the source and the `AERUNO_HANDOFF/` evidence tags tell you how far to trust a statement.
 2. **Evidence honesty.** Never say "tested", "works", "smooth" or "fast" without naming what was run and where. A sandbox run is not a phone test. See the tags in `START_HERE.md`.
-3. **The owner decides.** Architecture, identity, signing, design direction. Offer two options and a recommendation; never settle a disagreement silently.
+3. **The owner decides.** Architecture, identity, signing, scope and design direction are controlled by dated owner decisions. Never settle an open choice silently. The v1.2 canonical review draft is the current decision and dependency source; it remains unapproved until A-01 is recorded.
 4. **Current architecture (owner decision 2026-11-23): Path A — Kotlin + Jetpack Compose.** The owner selected the native Android route. HTML files are design/interaction specifications, not automatically converted production screens. Approved screens must be recreated in Compose. Follow `AERUNO_HANDOFF/IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md`; do not silently switch to Path B.
 5. **Two codebases, do not mix them up.** The legacy app (`AERUNO_HANDOFF/legacy-reference/`, a read-only copy at v150) is the functional asset. The native prototype (`app/`) is an experiment. Never edit `AERUNO_HANDOFF/legacy-reference/`; if legacy needs changing, that happens in the legacy repository and only with the owner's explicit OK.
 6. **Frozen without explicit OK:** legacy app id (`com.arya.fit3`) and signing key, storage key `aryaApp2`, storage schema and backup format, native service architecture. The prototype's own id (`com.aeruno.nativeprototype`) is temporary.
 7. **Security.** The repo is public. No keystores, passwords, tokens, API keys, personal data or backups. The legacy `debug.keystore` was deliberately not copied here.
 8. **Scope.** Small, reviewable phases. No unrelated changes, no new dependencies without a one-line reason, no big rewrites in one step.
-9. **Design.** Use the established identity in `AERUNO_HANDOFF/DESIGN_SYSTEM.md` (Old Money x Liquid Glass; fixed palette and fonts). Visual decisions belong to the owner with ChatGPT's direction; implement them, raise technical concerns.
+9. **Design.** Use the established AERUNO identity and approved fonts. Old Money Light is the first theme; theme roles must support later light and dark themes. Forest remains the brand identity. Keep basic appearance/FX controls; the full Glass Studio editor is dropped. See the canonical v1.2 draft and `AERUNO_HANDOFF/DESIGN_SYSTEM.md`.
 10. **Talk to the owner in plain words** (see Part 2, "Talking to the owner"). He tests on a real Android phone.
 11. **Record what you do** in `docs/log/` (prototype) and say what is untested.
 
@@ -33,7 +33,7 @@ Created 2026-11-19. N00 to N03 were completed as bounded prototype work. N04 (to
 - **N02 (done 2026-11-20: owner confirmed green build, status bar and display type on his phone):** typography tokens, bundled fonts + OFL licenses, type specimen screen (now the only screen), `docs/DESIGN_TOKENS.md`. Fonts are the owner-approved set Big Shoulders Display 900, Instrument Serif Italic, Inter Regular/Bold (same as the legacy app), replacing the Manrope plan. Refinement 1 (owner approved palette and type): Palette A Deep Heritage, dark status-bar icons, compact stats in Inter Bold tnum, font notices checked. Refinement 2 (UNTESTED): status-bar cover so scrolling content no longer passes under the clock/icons; tighter, larger display styles. 
 - **N03 (done 2026-11-20: owner confirmed the build and that variant A is real backdrop blur):** `ui/glass/GlassSurface.kt`, `ui/cardtest/CardTestScreen.kt`, Haze 1.7.2 (`docs/VERSIONS.md`). Screen file stays in the repo, unused.
 - **N04 (owner brief 2026-11-20, delivered, UNTESTED, gate pending):** top-edge progressive blur test. Owner redefined N04; the old "Today screen" card is now N04b (deferred). Files: `ui/glass/ProgressiveEdgeBlur.kt` (Haze `HazeProgressive.verticalGradient`, 1.7.2, no new dependency), `ui/topblur/TopBlurTestScreen.kt` (now the only screen), `MainActivity.kt` (shows it; nav-bar icons back to dark). Log: `docs/log/2026-11-20_N04.md`. Not `[x]` until a green build and the owner confirms the look on the phone.
-- **Next native proof task:** close the N04 build/phone review gate, then N05 benchmark. These checks validate native visual/performance quality within the selected Path A direction; they are not a renewed architecture vote.
+- **Current quality gate:** close N04 only after a recorded owner phone GO/NO-GO or dated waiver (P0.7). The former N05 benchmark card is superseded by the S1 performance comparison. Neither check reopens the Path A architecture decision.
 - **How code reaches the repo:** the owner uploads `update.zip` (changed files, repo paths) to the repo root; the `Apply update` workflow unpacks it and starts a build. Files under `.github/` are skipped by it and are pasted in by hand.
 - **Installing:** every CI build has a fresh debug key, so the owner uninstalls the previous prototype first.
 - **Not verified yet:** that the N04 code builds, that the top blur looks right, speed. Fonts, palette and status bar were confirmed by the owner in N02.
@@ -51,7 +51,7 @@ The web "V2" glass look lagged badly on the owner's phone (OnePlus Nord CE5, 8 G
 
 | Who | Role |
 |---|---|
-| Owner (19, learning, not a professional developer; see "Talking to the owner") | Makes every decision. Installs the APK, tests on the real phone, says GO / NO-GO. Explain things in plain words. |
+| Owner | Makes every decision. Installs the APK, tests on the real phone, says GO / NO-GO. Explain things in plain words. |
 | ChatGPT | Visual direction and taste (section 7). Reviews screenshots and results. Does not own code. |
 | Claude (and any coding AI) | Builds, tests what can be tested, runs the CI, reports honestly. |
 
@@ -59,7 +59,7 @@ Disagreements go to the owner as a short question with two options, never settle
 
 ### Talking to the owner (every AI must follow this)
 
-The owner is a 19-year-old learning by building. He is not a professional developer and does not know deep technical words. That is fine and expected; he is doing the real work of deciding and testing, and he should never feel talked down to.
+The owner may prefer plain-language explanations. Do not assume technical experience; explain necessary terms without talking down.
 
 1. **Plain words first.** Explain like to a smart friend who has never coded. If a technical term is unavoidable, give it in one short everyday sentence right there ("a build is the step where GitHub turns the code into an app file").
 2. **Answer first, details after.** Start with what happened and what he needs to do. Technical detail goes in the log files, not the chat reply.
@@ -76,7 +76,7 @@ The owner is a 19-year-old learning by building. He is not a professional develo
 1. Do not touch the legacy repo, its app id `com.arya.fit3`, its signing key, its data or its workflows.
 2. Prototype app id: `com.aeruno.nativeprototype` (temporary, NOT a release identity). Release identity and signing are decided by the owner in a later phase.
 3. **Debug builds only.** No keystores, passwords, tokens, API keys, personal data or backup files in the repo (it is public). No repo secrets needed; if a step seems to need one, stop and ask.
-4. Mock data only. No GPS, steps, database, migration, notifications, onboarding, full navigation.
+4. This bounded prototype experiment uses mock data only and does not implement GPS, steps, database, migration, notifications, onboarding or full navigation. This is a prototype boundary, not the full-app feature scope; use the v1.2 canonical plan for production scope.
 5. One card at a time (section 9). Do only that card, inside its lane. Do not start the next phase.
 6. Never claim "builds", "smooth" or "fast" without the evidence named in section 10.
 7. Keep it minimal: no extra architecture, no dependency without a one-line reason in the log.
@@ -115,7 +115,7 @@ A card names its lane. Touching another lane needs a note in the log saying why.
 
 Editorial x athletic x premium. Calm, distinctive, minimal without feeling empty. Not a Material demo, not a glassmorphism template, not a dashboard of tiny boxes, not a ported web app. Solid surfaces carry information; blur and translucency add depth only where they earn it. Glass is a candidate technique, not the goal.
 
-**Colors (use only these). Palette A "Deep Heritage", owner-selected 2026-11-20. Brand = ivory + deepForest + terracotta:**
+**Old Money Light initial palette.** Palette A "Deep Heritage", owner-selected 2026-11-20. This is the first theme, not the only allowed palette; future themes use role-based tokens. Brand = ivory + deepForest + terracotta:
 
 | Token | Hex | Role |
 |---|---|---|
@@ -183,7 +183,7 @@ Order: N00 -> N01 -> N02 -> N03 -> N04 -> N05 -> N06 -> N07 -> N08. Each card en
 - [x] **N03 Card test (UI)** (done 2026-11-20, owner confirmed). Static background, `GlassSurface` (Haze evaluated, reason logged), variants A/B/C, selector. *Gate: green build; owner confirms A looks like real backdrop blur, not a flat tint.*
 - [ ] **N04 Top progressive blur (UI)** (owner brief 2026-11-20; delivered, gate pending). Test screen only: scrolling mock content under a top-edge progressive blur (blur strongest at the top, fading to zero, ivory tint fading with it), A progressive / B no blur selector. No real controls, no navigation, not applied to other screens. *Gate: green build; owner confirms the transition is soft with no hard cutoff and content stays visible.*
 - [ ] **N04b Today screen (UI)** (deferred; was N04 before the owner's brief). Greeting, date label, avatar button, hero "Lower Body" card (35 min, 6 exercises, Start Workout button), sample stats (8,420 steps; 42 min active; 4 day streak), minimal mock navigation, motion per section 7. Mock data only. *Gate: green build; owner reviews the look.*
-- [ ] **N05 Benchmark (UI).** Benchmark mode: scripted scroll sequence (same distance, same timing every run) over the same content for a fixed duration, per variant; `FrameMetrics` collection; refresh rate recorded at start and end; battery temperature at start and end; results screen with a copy-to-clipboard text report. Optional live overlay (variant, mode, frame time, FPS estimate, slow-frame flag), updated at most twice per second, hidden in benchmark mode. *Gate: green build; a run finishes and shows the report.*
+- [ ] **N05 Benchmark (UI) — superseded by S1.** Do not run or track this as a separate required card. D4 replaces it with the S1 performance comparison in the canonical v1.2 plan. The old benchmark specification is retained here only as historical prototype context. Original benchmark mode: scripted scroll sequence (same distance, same timing every run) over the same content for a fixed duration, per variant; `FrameMetrics` collection; refresh rate recorded at start and end; battery temperature at start and end; results screen with a copy-to-clipboard text report. Optional live overlay (variant, mode, frame time, FPS estimate, slow-frame flag), updated at most twice per second, hidden in benchmark mode. *Gate: green build; a run finishes and shows the report.*
 - [ ] **N06 Docs (DOCS).** README (build and install), `docs/BENCHMARK.md` (procedure, results template, limitations), verified/not-verified list. *Gate: a stranger could follow it.*
 - [ ] **N07 Owner device test (OWNER).** Follow `docs/BENCHMARK.md`. Paste the reports into chat or `docs/results/`.
 - [ ] **N08 Native proof-quality review (OWNER).** Review look, type, glass quality, responsiveness, measured numbers, battery/thermal feel and maintainability. Path A is already selected; this gate confirms implementation readiness/risks and does not reopen the architecture choice by default. ChatGPT reviews visuals; a coding AI summarises measured results.
