@@ -24,6 +24,14 @@
 ## Owner decision / waiver (if applicable)
 - Exact decision, date and scope; do not imply a waiver from silence.
 
+## Generated counts block (QA-12)
+
+Paste the current generated summary from `docs/log/COUNTS_<date>.md` here. Record the generator commit SHA shown in that report. The complete machine-readable output is `docs/log/COUNTS_LATEST.json`.
+
+- Generator commit SHA:
+- Counts report date:
+- Generated summary:
+
 ## Gate report block (C.4)
 - Gate:
 - Commit:

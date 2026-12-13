@@ -31,6 +31,10 @@ jobs:
           python tools/ci/job_permissions_check.py
       - name: Run update pipeline adversarial tests
         run: python -m unittest discover -s tools/update/tests -p 'test_*.py' -v
+      - name: Run deterministic plan count generator tests (P0.8)
+        run: python -m unittest discover -s tools/plan/tests -p 'test_*.py' -v
+      - name: Generate and check current plan counts (P0.8)
+        run: python tools/plan/generate_counts.py --check --generator-sha "$GITHUB_SHA"
       - name: Run unit tests and domain boundary guard
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :domain:test
 
