@@ -12,7 +12,7 @@
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
 
-    <application android:label="AERUNO Native Spike Diagnostics">
+    <application android:label="AERUNO Native Spike Diagnostics" tools:replace="android:label">
         <activity android:name=".MainActivity">
             <intent-filter tools:node="remove">
                 <action android:name="android.intent.action.MAIN" />
