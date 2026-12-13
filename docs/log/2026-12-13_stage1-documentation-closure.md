@@ -2,11 +2,13 @@
 
 **Date:** 13 December 2026  
 **Repository source inspected:** `5bc619056b6789d5b54dca19c010c14354017428` on `main`.  
+**Initial Stage 1 consolidation commit:** `6b704005819487670747b336fae38475ca8c833c` (13 documentation files).  
+**Initial Stage 1 consolidation commit:** `6b704005819487670747b336fae38475ca8c833c` (13 documentation files).  
 **Scope:** documentation only. No app source, Gradle, manifest, workflows, production secrets or Legacy reference files were changed.
 
 ## What changed
 
-- Consolidated detailed sections 1–16, the 13 December owner decisions, authoritative amendments, sections 17–23, remaining approvals and appendices into one canonical review draft.
+- Consolidated detailed sections 1–16, the 13 December owner decisions, authoritative amendments, sections 17–23, remaining approvals and appendices into one canonical review draft. The reconciliation also embeds the complete underlying risk register (§18), evidence register (§21) and requirement crosswalk/governance baseline (§§22–23), with current amendments controlling.
 - Made the canonical draft the sole current reading copy; retained original section files and FINAL_INTEGRATION source files for audit history.
 - Corrected root README and START_HERE status and linked them to the consolidated draft.
 - Reconciled AGENTS.md, the high-level roadmap, Path A companion, design-system note and version evidence note with current owner decisions.
@@ -28,7 +30,7 @@
 - Checked that §17 has 34 numbered rows and disposition counts 23 R1 / 7 LATER / 4 DROP.
 - Checked the canonical structure includes the owner decision record, §1–§16 baseline/amendments, current §§17–23, remaining approvals and appendices.
 - Updated stale status and decision language in entry points and execution companions.
-- Did not mark graph/reference/count validation as passed.
+- Re-ran the §14–§16 task graph using the current approved correction edges; zero cycles remain after corrections. Re-ran the task/requirement/data-key reference pass; see EV-17. The structured test-catalog and permanent count-generator checks remain open.
 
 ## Still open
 

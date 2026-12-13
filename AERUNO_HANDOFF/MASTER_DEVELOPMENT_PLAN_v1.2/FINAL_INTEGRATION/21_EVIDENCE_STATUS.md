@@ -12,14 +12,35 @@ This file adds current repository/build observations to the 12 December evidence
 
 Links: [commit EV-13](https://github.com/opkillerbg-dev/Aeruno-Native-beta/commit/5bc619056b6789d5b54dca19c010c14354017428) · [Apply update #30](https://github.com/opkillerbg-dev/Aeruno-Native-beta/actions/runs/49096340877) · [Debug build #36](https://github.com/opkillerbg-dev/Aeruno-Native-beta/actions/runs/49096354122).
 
-## 21.2 Prior static review evidence retained
+## 21.2 Stage 1 documentation commit [S]
+
+| Evidence ID | Check | Result | What it proves / does not prove |
+|---|---|---|---|
+| EV-16 | Stage 1 documentation-only commit applied to `main`. | Commit `6b704005819487670747b336fae38475ca8c833c`, message `docs: consolidate AERUNO v1.2 canonical review plan`; 13 documentation paths changed. | Confirms the canonical draft and aligned documentation were committed. It does not validate dependency/reference checks, a build, phone behaviour or any product feature. Build #36 predates this commit. |
+
+Link: [Stage 1 documentation commit](https://github.com/opkillerbg-dev/Aeruno-Native-beta/commit/6b704005819487670747b336fae38475ca8c833c).
+
+
+
+
+## 21.3 Stage 1 static plan validation [S]
+
+| Evidence ID | Check | Result | What it proves / limitations |
+|---|---|---|---|
+| EV-17 | Static task graph and cross-reference pass over the detailed v1.2 source plus the approved GC corrections. | 145 task rows parsed. Task-Needs graph: 146 nodes / 202 edges / 0 cycles. As-written gate edges: 148 nodes / 209 edges / 3 cycles (G-AT/SG-AT loop, PAT.0/G-AT loop, P7.9/P10a.5 loop). Applying approved GC-01/02/03/11/15/17 corrections: 149 nodes / 211 edges / 0 cycles. | Confirms the known three source-text cycles are removed by the approved correction set. This is a static graph check, not execution of tasks or gates. |
+| EV-17a | Requirement/task/data-key cross-reference pass. | 282 requirement/gate IDs table-defined; 145 task IDs table-defined; no task IDs cited-but-undefined; feature-ledger references to K01–K40, UK01–UK09 and AL01–AL21 have no unmatched IDs. One apparent `BKX-2` match is a regex false positive from the separate unverified-register ID `U-BKX-2`, not a standalone missing requirement. | Confirms the checked references under the recorded parser rules. The test-ID scanner found 143 distinct mentions and 99 explicit table-row definitions; the other mentions occur in prose/ranges or formats not counted by that row matcher, so this is not a full test-catalog audit. |
+| EV-17b | Feature ledger disposition count. | 34 rows: 23 R1 / 7 LATER / 4 DROP. L28 is an R1 row whose Glass Studio subfeature is dropped; the subfeature is not counted as a fifth DROP row. | Confirms row-level disposition count only. Permanent deterministic count generator remains P0.8. |
+
+This temporary static validation is recorded to inform review. It does not replace the permanent count-generation tool (P0.8) or an independent plan review.
+
+## 21.4 Prior static review evidence retained
 
 - EV-10: second full read of the 12 Dec §6–§15 text. This was a document review, not a build or device test.
 - EV-11: static dependency-graph check on the 12 Dec text found three cycles as written and none under proposed GC-01/GC-02 edges. This is the pre-integration static result, not a rerun on this final amendment set.
 - EV-12: static reference check on the 12 Dec plan. It is not a test of updated counts or actual application behaviour.
 - 16 Legacy Node tests passed in the earlier reported scratch-copy run (EV-06); this is not the Legacy CI run and not a Native test.
 
-## 21.3 Current open evidence register
+## 21.5 Current open evidence register
 
 | ID / area | Evidence still required | Blocks / informs |
 |---|---|---|
@@ -39,7 +60,7 @@ Links: [commit EV-13](https://github.com/opkillerbg-dev/Aeruno-Native-beta/commi
 | U-GRAPH / U-COUNTS | Re-run graph/reference checks after the section text is integrated; generate final counts once P0.8 script exists. | SG-PRE and A-01 review |
 | U-OBS | 14 consecutive days of Native-only usage after the cutover point. | OD-11, SG-CUT |
 
-## 21.4 Evidence boundaries
+## 21.6 Evidence boundaries
 
 - The current debug APK still uses `com.aeruno.nativeprototype` and `minSdk 31`. It is not a production-ID or production-signed build.
 - Build #35 does not verify that the owner installed or used the APK on a phone.
