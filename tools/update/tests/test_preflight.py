@@ -1,0 +1,143 @@
+import hashlib, json, os, shutil, stat, sys, tempfile, unittest, zipfile
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import preflight
+import apply as apply_tool
+
+class PreflightTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "repo"
+        self.root.mkdir()
+        (self.root / "docs/log").mkdir(parents=True)
+        (self.root / "docs/log/old.md").write_text("immutable", encoding="utf-8")
+        (self.root / "keep.txt").write_text("old", encoding="utf-8")
+        self.zip_path = Path(self.tmp.name) / "update.zip"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def make_zip(self, entries):
+        with zipfile.ZipFile(self.zip_path, "w", compression=zipfile.ZIP_DEFLATED) as z:
+            for name, data in entries:
+                if isinstance(data, zipfile.ZipInfo):
+                    z.writestr(data, b"target")
+                else:
+                    z.writestr(name, data)
+        return self.zip_path
+
+    def reject(self, entries, text=None):
+        self.make_zip(entries)
+        with self.assertRaises(preflight.Reject) as cm:
+            preflight.inspect_zip(self.zip_path, self.root)
+        if text:
+            self.assertIn(text, str(cm.exception))
+
+    def test_valid_file_hash_manifest(self):
+        self.make_zip([("hello.txt", b"hello")])
+        m = preflight.inspect_zip(self.zip_path, self.root)
+        self.assertEqual(m["file_count"], 1)
+        self.assertEqual(m["files"][0]["sha256"], hashlib.sha256(b"hello").hexdigest())
+        self.assertFalse(m["build_affecting"])
+
+    def test_rejects_traversal_absolute_backslash_and_drive(self):
+        for path in ["../escape.txt", "/absolute.txt", "folder\\escape.txt", "C:/drive.txt"]:
+            with self.subTest(path=path): self.reject([(path, b"x")])
+
+    def test_rejects_symlinks_and_special_files(self):
+        zi = zipfile.ZipInfo("link")
+        zi.create_system = 3
+        zi.external_attr = (stat.S_IFLNK | 0o777) << 16
+        self.reject([("link", zi)], "symlink")
+
+    def test_rejects_2001_files(self):
+        self.make_zip([(f"f{i:04}.txt", b"") for i in range(2001)])
+        with self.assertRaisesRegex(preflight.Reject, "maximum is 2000"):
+            preflight.inspect_zip(self.zip_path, self.root)
+
+    def test_rejects_expansion_over_50_mb(self):
+        self.make_zip([("large.bin", b"0" * (50 * 1024 * 1024 + 1))])
+        with self.assertRaisesRegex(preflight.Reject, "50 MB"):
+            preflight.inspect_zip(self.zip_path, self.root)
+
+    def test_rejects_protected_and_secret_paths(self):
+        paths = [".github/workflows/new.yml", "tools/update/evil.py",
+                 "AERUNO_HANDOFF/legacy-reference/data.js", "keys/release.jks",
+                 "config/keystore.properties", "app/.env.production"]
+        for path in paths:
+            with self.subTest(path=path): self.reject([(path, b"bad")])
+
+    def test_rejects_casefold_collisions_in_zip(self):
+        self.reject([("Docs/A.txt", b"a"), ("docs/a.txt", b"b")], "case-folding")
+
+    def test_rejects_file_directory_collisions_in_zip(self):
+        self.reject([("parent", b"file"), ("parent/child.txt", b"child")], "file")
+        self.reject([("parent/", b""), ("parent", b"file")], "file/directory")
+
+    def test_rejects_casefold_collision_with_repository(self):
+        self.reject([("KEEP.txt", b"new")], "case-folding")
+
+    def test_rejects_casefold_collision_with_repository_parent_directory(self):
+        (self.root / "Docs").mkdir()
+        self.reject([("docs/new.txt", b"x")], "case-folding")
+
+    def test_docs_log_new_file_allowed_existing_file_immutable(self):
+        self.make_zip([("docs/log/new.md", b"new")])
+        m = preflight.inspect_zip(self.zip_path, self.root)
+        self.assertEqual(m["files"][0]["path"], "docs/log/new.md")
+        self.reject([("docs/log/old.md", b"overwrite")], "immutable")
+
+    def test_delete_txt_allows_ordinary_file(self):
+        self.make_zip([("DELETE.txt", b"keep.txt\n")])
+        m = preflight.inspect_zip(self.zip_path, self.root)
+        self.assertEqual(m["deletions"], ["keep.txt"])
+
+    def test_delete_txt_rejects_evidence_logs_and_protected_paths(self):
+        for target in ["docs/log/old.md", ".github/workflows/build.yml", "tools/update/apply.py",
+                       "AERUNO_HANDOFF/legacy-reference/x", "keys/private.pem"]:
+            with self.subTest(target=target):
+                self.reject([("DELETE.txt", (target + "\n").encode())])
+
+    def test_delete_txt_requires_existing_file(self):
+        self.reject([("DELETE.txt", b"missing.txt\n")], "not an existing file")
+
+    def test_rejects_path_in_both_write_and_delete_lists(self):
+        self.reject([("keep.txt", b"new"), ("DELETE.txt", b"keep.txt\n")], "both written and deleted")
+
+    def test_apply_rechecks_manifest_and_does_not_execute_zip_code(self):
+        self.make_zip([("pwn.py", b"from pathlib import Path\nPath('EXECUTED').write_text('yes')\n"),
+                       ("data.txt", b"new-data")])
+        manifest = preflight.inspect_zip(self.zip_path, self.root)
+        manifest["build_status"] = "not_required"
+        mp = Path(self.tmp.name) / "manifest.json"
+        mp.write_text(json.dumps(manifest), encoding="utf-8")
+        changed = apply_tool.apply(self.zip_path, mp, self.root, "main")
+        self.assertIn("pwn.py", changed)
+        self.assertEqual((self.root / "data.txt").read_text(), "new-data")
+        self.assertFalse((self.root / "EXECUTED").exists())
+
+    def test_apply_rejects_zip_changed_after_preflight(self):
+        self.make_zip([("keep.txt", b"new")])
+        manifest = preflight.inspect_zip(self.zip_path, self.root)
+        mp = Path(self.tmp.name) / "manifest.json"
+        mp.write_text(json.dumps(manifest), encoding="utf-8")
+        self.make_zip([("keep.txt", b"tampered")])
+        with self.assertRaisesRegex(preflight.Reject, "manifest mismatch"):
+            apply_tool.apply(self.zip_path, mp, self.root, "main")
+        self.assertEqual((self.root / "keep.txt").read_text(), "old")
+
+    def test_apply_refuses_non_main(self):
+        self.make_zip([("new.txt", b"x")])
+        manifest = preflight.inspect_zip(self.zip_path, self.root)
+        mp = Path(self.tmp.name) / "manifest.json"
+        mp.write_text(json.dumps(manifest), encoding="utf-8")
+        old = os.environ.get("GITHUB_REF_NAME")
+        os.environ["GITHUB_REF_NAME"] = "feature/test"
+        try:
+            with self.assertRaisesRegex(preflight.Reject, "only on main"):
+                apply_tool.apply(self.zip_path, mp, self.root, "main")
+        finally:
+            if old is None: os.environ.pop("GITHUB_REF_NAME", None)
+            else: os.environ["GITHUB_REF_NAME"] = old
+
+if __name__ == "__main__": unittest.main(verbosity=2)

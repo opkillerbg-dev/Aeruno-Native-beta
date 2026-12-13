@@ -5,36 +5,47 @@ on:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**', 'update.zip']
   workflow_dispatch:
-permissions:
-  contents: read
+permissions: {}
 jobs:
   unit:
     name: Unit tests (app + domain)
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Run update pipeline adversarial tests
+        run: python -m unittest discover -s tools/update/tests -p 'test_*.py' -v
+      - name: Run update pipeline adversarial tests
+        run: python -m unittest discover -s tools/update/tests -p 'test_*.py' -v
       - name: Run unit tests and domain boundary guard
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :domain:test
 
   build:
     name: Debug APK
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Guard - no keys or secrets in the repo
         run: |
           if git ls-files | grep -Ei '(\.jks|\.keystore|\.p12|\.pfx|\.pem)$|(^|/)(keystore\.properties|google-services\.json|\.env)$'; then
             echo "::error::A key or secret file is committed. Remove it (this repo is public)."; exit 1
           fi
           echo "No key or secret files found."
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '17'
@@ -46,7 +57,7 @@ jobs:
             "$SM" "platforms;android-36"
           fi
           ls "$ANDROID_HOME/platforms"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Build debug APK
         run: ./gradlew --no-daemon --stacktrace -PbuildNumber=${{ github.run_number }} assembleDebug
       - name: Check the APK (app id, minSdk) and name it
@@ -67,7 +78,7 @@ jobs:
             echo "- file: AerunoNative-build${GITHUB_RUN_NUMBER}-debug.apk"
             echo "- debug build only; no production signing identity is configured"
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: aeruno-native-debug-apk
           path: AerunoNative-build*-debug.apk

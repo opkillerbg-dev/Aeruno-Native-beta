@@ -1,63 +1,133 @@
-name: Apply update
-# Upload ONE file named update.zip to the repo root. This workflow unpacks it into the right folders,
-# commits the result, removes update.zip and starts the "Build debug APK" workflow.
-# Needs no secrets. Workflow files (.github/) inside the zip are skipped on purpose:
-# GitHub does not let this built-in token change workflows, so those files are added by hand.
+name: Apply update ZIP
+
 on:
   push:
-    paths: ['update.zip']
-permissions:
-  contents: write
-  actions: write
-concurrency: apply-update
+    branches: [main]
+    paths: [update.zip]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: apply-update-main
+  cancel-in-progress: false
+
 jobs:
-  apply:
+  preflight:
+    name: Zone 1 — read-only preflight
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Apply update.zip
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Checkout pushed commit (no persisted token)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up verified Gradle wrapper
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Validate ZIP and stage disposable candidate
+        id: validate
+        shell: bash
         run: |
           set -euo pipefail
-          if [ ! -f update.zip ]; then echo "No update.zip, nothing to do."; exit 0; fi
-          python3 - <<'PY'
-          import os, re, sys, zipfile
-          bad = re.compile(r'(\.jks|\.keystore|\.p12|\.pfx|\.pem)$|(^|/)(keystore\.properties|local\.properties|google-services\.json|\.env)$', re.I)
-          root = os.path.realpath('.')
-          z = zipfile.ZipFile('update.zip')
-          n = 0
-          for info in z.infolist():
-              name = info.filename
-              if name.endswith('/') or name.startswith('__MACOSX/') or name == 'update.zip':
-                  continue
-              parts = name.split('/')
-              if name.startswith('/') or '..' in parts or '\\' in name or parts[0] == '.git':
-                  print('::error::unsafe path in zip: ' + name); sys.exit(1)
-              if parts[0] == '.github':
-                  print('::warning::skipped, add workflow files by hand: ' + name); continue
-              if bad.search(name):
-                  print('::error::key or secret file in zip, refused: ' + name); sys.exit(1)
-              dest = os.path.realpath(os.path.join(root, name))
-              if not dest.startswith(root + os.sep):
-                  print('::error::unsafe path in zip: ' + name); sys.exit(1)
-              os.makedirs(os.path.dirname(dest), exist_ok=True)
-              with z.open(info) as src, open(dest, 'wb') as out:
-                  out.write(src.read())
-              n += 1
-          if n == 0:
-              print('::error::update.zip had no usable files'); sys.exit(1)
-          print('%d files written' % n)
+          mkdir -p "$RUNNER_TEMP/update-preflight"
+          python tools/update/preflight.py \
+            --zip update.zip \
+            --repo-root . \
+            --manifest "$RUNNER_TEMP/update-preflight/manifest.json" \
+            --report "$RUNNER_TEMP/update-preflight/preflight-report.md" \
+            --overlay-dir "$RUNNER_TEMP/update-preflight/candidate"
+      - name: Inspect update impact
+        id: impact
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$RUNNER_TEMP/update-preflight/manifest.json" <<'PY'
+          import json,sys
+          m=json.load(open(sys.argv[1],encoding='utf-8'))
+          print('needs_build=' + str(bool(m['build_affecting'] or m['deletion_needs_build'])).lower())
+          print('build_affecting=' + str(bool(m['build_affecting'])).lower())
           PY
+          NEEDS=$(python -c "import json; m=json.load(open('$RUNNER_TEMP/update-preflight/manifest.json')); print(str(bool(m['build_affecting'] or m['deletion_needs_build'])).lower())")
+          echo "needs_build=$NEEDS" >> "$GITHUB_OUTPUT"
+      - name: Run updater adversarial tests in candidate
+        working-directory: ${{ runner.temp }}/update-preflight/candidate
+        run: python -m unittest discover -s tools/update/tests -p 'test_*.py' -v
+      - name: Run candidate unit tests (untrusted code stays in Zone 1)
+        working-directory: ${{ runner.temp }}/update-preflight/candidate
+        run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :domain:test
+      - name: Build candidate APK when BUILD-AFFECTING
+        if: steps.impact.outputs.needs_build == 'true'
+        working-directory: ${{ runner.temp }}/update-preflight/candidate
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+      - name: Mark preflight build green
+        run: python tools/update/preflight.py --manifest "$RUNNER_TEMP/update-preflight/manifest.json" --mark-build-green
+      - name: Stage preflight artifacts
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/preflight-artifacts"
+          for f in manifest.json preflight-report.md; do
+            test ! -f "$RUNNER_TEMP/update-preflight/$f" || cp "$RUNNER_TEMP/update-preflight/$f" "$RUNNER_TEMP/preflight-artifacts/$f"
+          done
+          test ! -f update.zip || cp update.zip "$RUNNER_TEMP/preflight-artifacts/update.zip"
+      - name: Upload Zone 1 report, manifest and ZIP
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: update-preflight-${{ github.run_id }}
+          path: ${{ runner.temp }}/preflight-artifacts/
+          if-no-files-found: warn
+          retention-days: 2
+
+  apply:
+    name: Zone 2 — trusted bytes-only apply
+    needs: preflight
+    if: github.ref == 'refs/heads/main' && needs.preflight.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Checkout trusted pushed commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - name: Download successful Zone 1 artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: update-preflight-${{ github.run_id }}
+          path: ${{ runner.temp }}/update-preflight
+      - name: Apply only manifest-approved bytes
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          python tools/update/apply.py \
+            --zip "$RUNNER_TEMP/update-preflight/update.zip" \
+            --manifest "$RUNNER_TEMP/update-preflight/manifest.json" \
+            --repo-root . \
+            --expected-branch main
           git rm -q update.zip
           git add -A
+          if git diff --cached --quiet; then
+            echo "::error::No staged repository changes after validated apply."
+            exit 1
+          fi
           N=$(git diff --cached --name-only | wc -l)
-          git -c user.name="update-bot" -c user.email="actions@users.noreply.github.com" commit -q -m "Apply update.zip ($N files changed) [skip ci]"
-          git push origin HEAD
-          echo "Applied $N files."
-          ok=0
-          for i in 1 2 3; do
-            if gh workflow run build.yml --ref "${GITHUB_REF_NAME}"; then ok=1; break; fi
-            sleep 5
-          done
-          if [ "$ok" = 1 ]; then echo "APK build started."; else echo "::warning::could not start the build; run 'Build debug APK' from the Actions tab."; fi
+          git -c user.name="update-bot" -c user.email="actions@users.noreply.github.com" \
+            commit -m "Apply validated update ZIP ($N paths) [skip ci]"
+          git push origin HEAD:main
+      - name: Dispatch Zone 3 debug build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build.yml --ref main

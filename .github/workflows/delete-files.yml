@@ -36,7 +36,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout the exact commit that triggered this run
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -173,7 +173,7 @@ jobs:
 
       - name: Upload validated manifest for the deletion job
         if: ${{ inputs.dry_run == false }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: guarded-delete-manifest
           path: delete-manifest.json
@@ -190,13 +190,13 @@ jobs:
       contents: write
     steps:
       - name: Checkout the exact commit that was previewed
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: true
 
       - name: Download the validated deletion manifest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: guarded-delete-manifest
           path: .delete-workflow
