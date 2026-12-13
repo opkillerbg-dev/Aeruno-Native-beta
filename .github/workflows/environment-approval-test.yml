@@ -3,8 +3,7 @@ name: Test production-signing Environment (M0)
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: production-signing-environment-test
