@@ -1,0 +1,23 @@
+# Saved as .txt on purpose. It reads the three plan files under AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/ (path is searched by glob in the author sandbox; edit the glob). Static check, 12 Dec 2026.
+import re,sys,glob
+d=glob.glob('/home/claude/repo/Aeruno*/AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/')[0]
+txt=''.join(open(d+f,encoding='utf-8').read() for f in ['01_SECTIONS_1-4_INTEGRATED.md','02_SECTIONS_5-9_INTEGRATED.md','03_SECTIONS_10-16_CLEAN.md'])
+fam=r'(?:SET|DAT|PRV|REP|ATR|ATC|MIG|BAK|IDN|CI|GPS|STP|ATX|BKX|LGX|QA|SG-PRE|SG-BETA|SG-AT|SG-NB|SG-R1C|SG-CUT|SG-RET)-\d+[a-d]?'
+defined=set(re.findall(r'^\| (?:\*\*)?('+fam+r')(?:\*\*)? \|',txt,re.M))
+cited=set(re.findall(r'\b('+fam+r')\b',txt))
+print('requirement/gate IDs defined in tables:',len(defined)); print('cited but not defined as a table row:',sorted(cited-defined))
+# ranges like ATX-01 to ATX-16 / ATX-02a
+tests=set(re.findall(r'\bT-[A-Z]+(?:-[A-Z]+)?-?[A-Z]?\d\d\b',txt)); 
+deftests=set(re.findall(r'^\| (T-[A-Z]+(?:-[A-Z]+)?-?[A-Z]?\d\d) \|',txt,re.M))
+inline=set(re.findall(r'`(T-[A-Z]+(?:-[A-Z]+)?-?[A-Z]?\d\d)`',txt))
+print('test IDs cited:',len(tests),'defined in a table row:',len(deftests))
+tid=r'(?:P\d+[ab]?|PAT)\.\d+'
+tasks=set(re.findall(r'^\| ('+tid+r') \|',txt,re.M)); cited_t=set(re.findall(r'\b('+tid+r')\b',txt))
+print('tasks defined',len(tasks),'cited-not-defined',sorted(cited_t-tasks))
+od=set(re.findall(r'\bOD-\d\d\b',txt)); print('OD ids cited',sorted(od))
+ms=set(re.findall(r'\b[KM]\d\d\b',txt)); print('K/M refs beyond range:',sorted(x for x in ms if (x[0]=='K' and int(x[1:])>40) or (x[0]=='M' and int(x[1:])>26)))
+al=set(re.findall(r'\bAL\d\d\b',txt)); print('AL beyond 21:',sorted(x for x in al if int(x[2:])>21))
+uk=set(re.findall(r'\bUK\d\d\b',txt)); print('UK beyond 09:',sorted(x for x in uk if int(x[2:])>9))
+# stale count phrases
+for pat in [r'six UK keys',r'\b64\b rows|\b64 rows',r'24 of the 34',r'\b137\b|\b41 nodes']:
+    for m in re.finditer(pat,txt): print('count phrase',pat,'at char',m.start(), txt[max(0,m.start()-60):m.end()+40].replace('\n',' '))

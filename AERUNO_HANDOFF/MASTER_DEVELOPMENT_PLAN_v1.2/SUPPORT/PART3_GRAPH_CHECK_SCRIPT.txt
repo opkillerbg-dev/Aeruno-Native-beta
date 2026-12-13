@@ -1,0 +1,71 @@
+# Saved as .txt so it cannot run as part of a build. Run: python3 <copy>.py <path to 03_SECTIONS_10-16_CLEAN.md>. Static document check, 12 Dec 2026.
+#!/usr/bin/env python3
+"""Document check for AERUNO plan v1.2 sections 14-16. Reads the plan only; changes nothing.
+Usage: python3 graph_check.py <path to 03_SECTIONS_10-16_CLEAN.md>
+Builds (A) the task-Needs graph, (B) the graph with the cross-references that sections 14-16 add
+(gate conditions, acceptance text), as written, and (C) the same graph with the proposed corrections
+GC-01, GC-02, GC-03 applied. Reports cycles. Static check of text; not a build, not a test run."""
+import re, sys
+src = open(sys.argv[1], encoding='utf-8').read()
+TID = r'(?:P\d+[ab]?|PAT)\.\d+'
+tasks = {}
+for m in re.finditer(r'^\| (' + TID + r') \|(.*)$', src, re.M):
+    cells = [c.strip() for c in m.group(2).split('|')]
+    tasks[m.group(1)] = cells[1] if len(cells) > 1 else ''   # col 2 after ID/Task = Needs
+def expand(tok):
+    out = set()
+    for a, b in re.findall(r'(' + TID + r')\s+to\s+(' + TID + r')', tok):
+        pa, na = a.rsplit('.', 1); pb, nb = b.rsplit('.', 1)
+        if pa == pb:
+            out |= {f'{pa}.{i}' for i in range(int(na), int(nb) + 1)}
+    out |= set(re.findall(TID, tok))
+    return out
+edges = {}   # node -> set(prerequisites)
+def add(a, b): edges.setdefault(a, set()).add(b); edges.setdefault(b, set())
+for t, needs in tasks.items():
+    edges.setdefault(t, set())
+    for n in expand(needs):
+        if n in tasks: add(t, n)
+    for tok in re.findall(r'\bG-AT\b|\bOD-\d+\b|\bS\d\w*\b', needs):
+        if tok == 'G-AT': add(t, 'G-AT')
+def cycles(g):
+    found, stack, state = [], [], {}
+    def dfs(u):
+        state[u] = 1; stack.append(u)
+        for v in sorted(g.get(u, ())):
+            if state.get(v, 0) == 0: dfs(v)
+            elif state[v] == 1:
+                c = stack[stack.index(v):] + [v]
+                if not any(set(c) == set(x) for x in found): found.append(c)
+        stack.pop(); state[u] = 2
+    for n in sorted(g):
+        if state.get(n, 0) == 0: dfs(n)
+    return found
+def show(title, g):
+    cs = cycles(g)
+    print(f'{title}: {len(g)} nodes, {sum(len(v) for v in g.values())} edges, {len(cs)} cycle(s)')
+    for c in cs: print('   ' + ' -> '.join(c))
+    return cs
+import copy
+print('Tasks parsed:', len(tasks))
+A = copy.deepcopy(edges); show('A  task Needs only (as in 14.2)', A)
+# B: as written. Edges added from the text of sections 14-16.
+B = copy.deepcopy(edges)
+add_B = [
+  ('G-AT', 'SG-AT'),            # 14.1: G-AT needs SG-AT
+  ('SG-AT', 'G-AT'),            # 16.2 SG-AT-11 is the G-AT approval
+  ('SG-AT', 'PAT.0'),           # 16.2 SG-AT-02, SG-AT-12 need the PAT.0 report
+  ('P7.9', 'P10a.5'),           # P7.9 acceptance: check passes in a REHEARSAL-mode transfer (wizard = P10a.5)
+  ('SG-BETA', 'P7.9'), ('SG-BETA', 'P7.10'),   # 16.3
+  ('SG-AT', 'SG-BETA'),
+]
+for a, b in add_B:
+    B.setdefault(a, set()).add(b); B.setdefault(b, set())
+cB = show('B  with cross-references of 14-16 as written', B)
+# C: proposed corrections
+C = copy.deepcopy(B)
+C['PAT.0'].discard('G-AT'); C['PAT.0'].add('P10a.5')                 # GC-01
+C['SG-AT'].discard('G-AT'); C['G-AT'].add('SG-AT')                    # SG-AT-11 recorded last, after SG-AT-01..10,12
+C['P7.9'].discard('P10a.5')                                           # GC-02: D17-D19 acceptance moves to P10a.11
+C['P10a.11'].add('P7.9')
+show('C  with GC-01, GC-02 applied', C)
