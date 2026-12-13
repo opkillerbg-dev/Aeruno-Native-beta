@@ -1,7 +1,7 @@
 # AERUNO Native — Master Development Plan v1.2
 ## Canonical consolidated review draft
 
-**Document state:** reconciled working draft; **not owner-approved or frozen**.  
+**Document state:** owner-approved and frozen v1.2 baseline as of 13 December 2026 (A-01).  
 **Decision baseline:** 13 December 2026.  
 **Repository source baseline:** `5bc619056b6789d5b54dca19c010c14354017428` (`main`, before Stage 1 documentation consolidation).  
 **Architecture:** Path A — Kotlin + Jetpack Compose.  
@@ -15,7 +15,7 @@ This is the **single consolidated review copy** for AERUNO v1.2. It brings the d
 
 **Precedence:** (1) dated owner-decision record below; (2) Part II amendments; (3) current §§17–23 in Parts III–V; (4) Part I baseline for requirements/tasks not superseded; (5) Part VI appendices subject to Parts I–V. Where Part I conflicts with Parts II–V, the later and more specific resolution controls. Historical text retained for traceability is not an active requirement where superseded. No OPEN item may be settled by assumption or silence.
 
-**Approval boundary:** A-01 (approval/freezing of the complete v1.2 plan) remains OPEN. This document does not authorise implementation. M0 cannot start until A-01 is explicitly recorded and M0 entry conditions pass. It does not authorise production ID/signing, real-data builds, Authority Transfer, cutover or Legacy retirement.
+**Approval boundary:** A-01 (approval/freezing of the complete v1.2 plan) was explicitly approved by the owner on 13 December 2026. The v1.2 baseline is frozen; M0 is authorised to establish the engineering baseline. The freeze does not authorise changes to still-open owner decisions, production identity/signing, real-data builds, Authority Transfer, cutover or Legacy retirement. P1 and later implementation remain blocked until SG-PRE passes.
 
 ## Navigation
 
@@ -45,7 +45,7 @@ This is the **single consolidated review copy** for AERUNO v1.2. It brings the d
 
 ## 1. Current approval state
 
-Individual decisions listed in this record are approved to the extent stated. **The complete v1.2 plan is still a draft: A-01 (whole-plan approval and freeze) remains OPEN.** Approval of one decision does not approve any other open proposal or freeze the plan.
+Individual decisions listed in this record are approved to the extent stated. **A-01 was subsequently approved by the owner on 13 December 2026; the complete v1.2 plan is now frozen as the baseline for M0.** This approval does not approve any other open proposal or close any evidence gate.
 
 Apply the newest dated owner decision record together with this integration record. Where an older plan section, checklist, handoff note or historical document says that one of these decisions is OPEN, unapproved, adopted by silence, or has a conflicting value, this 13 December record controls. Historical documents remain useful evidence but are not the current decision register.
 
@@ -56,7 +56,7 @@ Apply the newest dated owner decision record together with this integration reco
 - A-02: **YES** — silence never approves a proposal or default.
 - A-03: **YES** — apply only approved changes and genuinely mechanical corrections.
 - A-04: **YES** — accept the carried-forward decision register, with the individual statuses updated in this record.
-- A-01: **OPEN** — complete the reconciliation and review of v1.2 before asking for whole-plan approval.
+- A-01: **APPROVED / FROZEN (13 December 2026)** — owner explicitly approved the complete reconciled v1.2 plan in chat. Material changes require a dated owner-controlled amendment.
 - No application code, Gradle files, workflows or Legacy app files are authorised by this documentation record.
 
 ## 3. Identity and signing
@@ -131,7 +131,7 @@ Apply the newest dated owner decision record together with this integration reco
 | GC-06 | Mechanical correction approved. |
 | GC-07 | Approved with B-03. |
 | GC-08 | Approved with B-01; align the step rehearsal with the same-day cutoff. |
-| GC-09 | **OPEN** — depends on A-01; the whole plan remains a draft. |
+| GC-09 | **CLOSED by A-01 (13 December 2026)** — the owner approved and froze the complete v1.2 plan. |
 | GC-10 | Mechanical correction approved. |
 | GC-11, GC-12 | Approved. |
 | GC-13 | Approved through A-02; remove approval-by-silence wording. |
@@ -150,15 +150,15 @@ Apply the newest dated owner decision record together with this integration reco
 8. Legacy retirement (G-RET), only after cutover acceptance and two verified archives.
 9. Conditional programme attribution (R-ATTR), only if the migration preview requires it.
 10. A dedicated full device-to-device payload (D-D2D), unless a real need is identified.
-11. Whole-plan v1.2 approval and freeze (A-01).
+11. Whole-plan v1.2 approval and freeze (A-01) — **completed 13 December 2026**.
 12. N04 phone-check result and S1 performance comparison.
 
 ## 10. Work sequence after this update
 
 1. Merge this controlling decision layer into the relevant canonical sections and feature ledger; remove superseded status wording without deleting historical evidence.
 2. Regenerate the combined plan and check section references, requirements, task/test IDs, gate dependencies and generated counts.
-3. Perform one independent consistency review and present the complete reconciled v1.2 plan for A-01.
-4. Only after explicit A-01 approval and the M0 entry gates pass, begin product implementation. No implementation work is authorised by this document alone.
+3. The owner reviewed and explicitly approved/froze the complete reconciled v1.2 plan (A-01) on 13 December 2026; independent technical consistency checks remain in the M0 evidence work.
+4. A-01 is approved. Complete the M0 work and SG-PRE evidence before beginning P1 product implementation.
 
 **Status:** individually recorded approvals are current; the master plan is not approved/frozen; no application or Legacy changes are authorised.
 
@@ -2746,13 +2746,13 @@ Each row is built, or dropped, only if the owner approves it ([OPEN], D7; D14 fo
 | Location | Reconciled direction |
 |---|---|
 | §1 product scope | AERUNO is a private, single-user Android app for personal use. Public release, Play Store distribution, commercial operation and multi-user features are outside the present scope. Android platform requirements, permissions, signing, storage and backup-transport limits still apply. |
-| §1 approval rule | No proposal, default or owner-controlled choice is approved by silence. A dated owner decision is required. A-02, A-03 and A-04 are approved; A-01 (whole-plan approval/freeze) remains open. |
+| §1 approval rule | No proposal, default or owner-controlled choice is approved by silence. A dated owner decision is required. A-02, A-03 and A-04 are approved; A-01 (whole-plan approval/freeze) was approved by the owner on 13 December 2026. |
 | §§1–2 delivery stages | Keep the four stages: Native Beta with Authority Transfer; Release 1 candidate; cutover acceptance; Legacy retirement. Legacy retirement is a distinct final stage after cutover acceptance and two verified archives. The read-only Legacy reference remains available as a golden-test source. |
 | §2 architecture | Path A — Kotlin + Jetpack Compose remains the selected architecture. Legacy remains frozen and separate. No dual-writing or continuous Legacy sync is introduced. After a verified Authority Transfer, Native is the sole system of record. |
 | §2 owner decisions | Carry forward D11 as decided. D23: Room stores portable settings/data; DataStore stores device-local state. D24: one historical migration/Authority Transfer, no ongoing sync. D25: Legacy retirement is separate. D26: both AERUNO-managed backups and Android Auto Backup are retained. |
 | §§2–3 visual direction | Forest identity, the approved font set, Variant C ×1.14 and the session-pill timer face Option 2 remain established decisions. Theme support is not limited to one permanent palette: Old Money Light is the first finished theme, with an extensible foundation for later light and dark themes. |
 | §3 source/build baseline | The prototype currently builds with `com.aeruno.nativeprototype`; that ID is temporary. It is not the production ID and the current debug APK is not a real-data build. The exact production ID remains open and must be selected before P4.8 and before any real-data build. |
-| §4 plan authority | Updating the documents does not approve the plan or authorise implementation. A-01 must be explicitly approved after review; M0 entry gates must then pass. |
+| §4 plan authority | Updating documents alone does not approve the plan. A-01 was explicitly approved on 13 December 2026; M0 is authorised, and M0 entry gates must pass before P1 begins. |
 
 ## Section 5 — settings and appearance
 
@@ -2878,11 +2878,11 @@ Other accepted sequencing corrections: GC-11 characterises `weight_log`/nudge sh
 | PL-31 / GC-07 | `armed_at_utc` means the start of the current observed step-access period; STAGE records `probe_at_utc`/probe status separately. Add device-local DL-16 and tests for revoke/regrant, restore and conservative late observation. |
 | PL-32 / GC-08 | T-STP-D17 rehearses under same-day cutoff invariants and requires at least 24 h of prior arming; no “next midnight” cutoff. |
 
-PL-01–PL-11, PL-16, PL-19–PL-23 and PL-34 are approved mechanical corrections. PL-09 is addressed by superseding the old temporary H1–H5 notes and status wording through this integration layer; those old notes are retained in the source file for audit history, not physically deleted. PL-12 is approved through A-02. PL-13, PL-14, PL-15, PL-17, PL-24–PL-28, PL-30–PL-32 are approved with the corresponding owner-approved GC/EP decisions. PL-18 is not applied while Option A remains selected. PL-29’s proposal to leave file sync LATER is overridden by C-03: L21 is DROP. PL-33 remains open with A-01.
+PL-01–PL-11, PL-16, PL-19–PL-23 and PL-34 are approved mechanical corrections. PL-09 is addressed by superseding the old temporary H1–H5 notes and status wording through this integration layer; those old notes are retained in the source file for audit history, not physically deleted. PL-12 is approved through A-02. PL-13, PL-14, PL-15, PL-17, PL-24–PL-28, PL-30–PL-32 are approved with the corresponding owner-approved GC/EP decisions. PL-18 is not applied while Option A remains selected. PL-29’s proposal to leave file sync LATER is overridden by C-03: L21 is DROP. PL-33 is closed by the recorded A-01 approval; the remaining owner decisions and evidence gates stay open.
 
 ## Section 16 — stages and gates
 
-- M0/SG-PRE cannot start until A-01 is approved and the M0 entry conditions are met. P0.7 must contain the N04 phone result or a recorded owner waiver. Option A requires the Environment approval path tests before the production signing path is used.
+- A-01 is approved and M0 is authorised. SG-PRE remains the entry gate for P1. P0.7 must contain the N04 phone result or a recorded owner waiver. Option A requires the Environment approval path tests before the production signing path is used.
 - SG-AT includes P10a.12. Its final G-AT decision is recorded last, after the other required checks; PAT.0 is a read-only preflight that runs before SG-AT closes.
 - SG-AT rehearsal uses R-A and the production-ID/production-signed build, but a separate rehearsal store. It never writes the production authority record.
 - SG-NB records deferred feature-dependent work as “awaiting feature”.
@@ -2894,7 +2894,7 @@ PL-01–PL-11, PL-16, PL-19–PL-23 and PL-34 are approved mechanical correction
 
 ## Change-control boundary
 
-These amendments reconcile the approved decisions. They do not close the open owner/evidence items in `REMAINING_OWNER_APPROVALS.md`, approve A-01, authorise production identity/signing, or authorise app implementation. The detailed source sections remain the source for all unaffected requirements and test definitions.
+These amendments reconcile the approved decisions. They do not close the open owner/evidence items in `REMAINING_OWNER_APPROVALS.md`, authorise production identity/signing, real-data builds, Authority Transfer, cutover, Legacy retirement or P1 product implementation before SG-PRE. The detailed source sections remain the source for all unaffected requirements and test definitions.
 
 
 ---
@@ -3059,7 +3059,7 @@ The original risk register remains the detailed baseline. Apply these amendments
 | R-CLOUDSYNC / R-PRIV | A route or health export placed in a synced folder can expose sensitive location/history. | Local snapshots include routes; manual export asks each time; scheduled export remains disabled until configured; any export that may sync is encrypted; raw GPS is excluded from Android Auto Backup and device-to-device payload; audit/transfer logs never contain coordinates. | OD-12 destination/settings and round-trip/wrong-passphrase test if encryption is enabled. |
 | R-SIGNB | Local signing lacks the selected Environment approval gate. | Option A is the approved signing path: offline key, two independent encrypted copies, GitHub Environment with required owner approval. Option B is contingency only if Option A tests fail or the owner changes the decision. | T-CI-ENV-01..03; no production key or signing procedure is currently validated by debug CI. |
 | R-AT-STEP | Transfer-day steps can be misclassified if permission/step access began after cutoff or was interrupted. | Persist start of the current unbroken observed grant separately from the STAGE probe. If arming was not before cutoff, mark the day partial; do not combine Legacy and Native portions. | T-STP-U21/U22, D18/D19 and production-build rehearsal. |
-| R-GATE | Older section text has dependency cycles and stale owner-status wording. | GC-01/02 dependency corrections are approved; other accepted GC/PL corrections are listed in Section 22–23. Preserve A-01 as open. | Re-run graph and reference checks on the final integrated text; don't treat the 12 Dec static report as a post-integration pass. |
+| R-GATE | Older section text has dependency cycles and stale owner-status wording. | GC-01/02 dependency corrections are approved; other accepted GC/PL corrections are listed in Section 22–23. A-01 is approved and frozen; preserve all other open decisions. | Re-run graph and reference checks on the final integrated text; don't treat the 12 Dec static report as a post-integration pass. |
 | R-THEME | A one-palette implementation could make future light/dark themes require a broad redesign, or Legacy themes could be mis-mapped. | Old Money Light first; theme-role/token architecture must support later light and dark themes. Keep ordinary appearance/FX controls; drop only the full Glass Studio editor. Preserve unverified Legacy theme values in import metadata. | Theme-token design review, settings export/restore tests, migration preview for old theme values. |
 | R-FEATURE-SCOPE | Optional-feature decisions or feature use could be silently lost. | Ledger dispositions are approved (23/7/4); G-USE remains open. A feature disposition never disposes of its Legacy data fields. | P11 decisions and usage check before SG-AT/SG-R1C as specified by the gates. |
 | R-CUT / R-LEGACY | Legacy could be retired before Native data and backup integrity are proven. | Legacy remains frozen and available through cutover acceptance. Require at least 14 consecutive days Native-only observation, two verified Legacy archives, reviewed absent-field dispositions and explicit G-RET. | Native-only observation, integrity/parity evidence, restore verification and owner retirement approval. |
@@ -3123,7 +3123,7 @@ Do not delete the baseline risk rows that are not changed here. Add the above as
 
 | ID | Status | Current rule / remaining action | Latest safe point |
 |---|---|---|---|
-| A-01 | **OPEN** | Owner reviews the complete reconciled v1.2 draft and explicitly approves/freezes it. No implementation authorisation before this. | Before M0 |
+| A-01 | **APPROVED / FROZEN (13 December 2026)** | Owner explicitly approved the complete reconciled v1.2 plan in chat. M0 authorised; P1 remains gated by SG-PRE. | 13 December 2026 |
 | G-ID / OD-01 | Direction approved; exact value **OPEN** | Choose stable owner-controlled reverse-DNS ID, different from both Legacy IDs and containing neither `prototype` nor `beta`. | Before P4.8 and any real-data build |
 | G-KEY / OD-02 | **Option A selected; test pending** | Offline permanent key, two encrypted independent copies, GitHub Environment requiring owner approval. Option B only as contingency if tests fail or owner changes the choice. | Before P4.8 / production signing |
 | G-PRIV | **Approved by channel** | Snapshots include routes; manual exports ask; scheduled export off until policy; Android cloud excludes raw GPS; transfer/audit/logs contain no coordinates. | Before any export channel is enabled |
@@ -3155,7 +3155,7 @@ Do not delete the baseline risk rows that are not changed here. Add the above as
 | EP-05 | ACCEPTED AS STARTING TARGETS, not guarantees. Preserve the 150 ms boot-read, 60 s import, 5 s backup barrier, 7-day pre-restore, 120 min dead interval, 24 h arming lead, 2 s GPS spool sync, 10 s T1 and 5 min/20% route-pairing targets for validation. 7 daily + 4 weekly snapshot retention may be a starting policy. The proposed 200 MB or 3× local hard cap and fixed 1 MB/2 MB product-wide payload limits are overridden. |
 | EP-06 | YES — initial `steps.source_preference` is `auto`. |
 | EP-07 | YES — apply owner-approved feature dispositions. The 70 K/UK/AL field dispositions remain open. |
-| EP-08 | YES — apply approved GC-01–GC-17 corrections with GC-09 open as tied to A-01. |
+| EP-08 | YES — apply approved GC-01–GC-17 corrections; GC-09 is closed by the owner’s A-01 approval. |
 | EP-09 | YES — preserve unmapped values in import metadata; validated logical Layer B payload; NDJSON canonical export; deterministic imported IDs with provenance/tombstones. |
 
 ## 19.5 Decisions deliberately not closed by this register
@@ -3181,7 +3181,7 @@ Do not delete the baseline risk rows that are not changed here. Add the above as
 
 # Section 20 — reconciled milestones, order and gates
 
-**Planning status:** the order below is the reconciled working sequence. It is not a release date estimate and it does not authorise code before A-01.
+**Planning status:** the order below is the reconciled sequence under the A-01-approved and frozen v1.2 baseline. It is not a release date estimate. M0 is authorised; P1 and later work remain gated by SG-PRE.
 
 ## 20.1 Milestone sequence
 
@@ -3675,7 +3675,7 @@ Owner: decides, approves, runs device protocols and PAT. Design partner (ChatGPT
 ### 23.3 Change control
 | ID | Rule |
 |---|---|
-| GOV-01 | v1.2 is a draft until the owner records approval. **Approval freezes it** (01 change-control rule); P12.10 is read as the Release 1 freeze note (GC-09, proposed). |
+| GOV-01 | A-01 approved on 13 December 2026; v1.2 is frozen as the baseline. Material amendments require a dated owner-approved decision. P12.10 remains the Release 1 freeze note. |
 | GOV-02 | After freeze, findings go to `docs/ENGINEERING_DECISION_LOG.md` (template C.2). |
 | GOV-03 | A change to architecture, safety, data integrity, authority model or critical path needs a dated plan revision and owner approval. |
 | GOV-04 | IDs (tasks, tests, requirements, decisions, ledger rows) are never renumbered or reused. |
@@ -3697,7 +3697,7 @@ Sections 1–16 are **not edited**. Each GC is a proposal: until the owner answe
 | GC-06 | 07 | M | P12 "two-week observation" becomes "observation period per OD-11" (OD-11 stays OPEN) | PL-19 |
 | GC-07 | 24 | E | `armed_at_utc` = start of the current unbroken observed `READ_STEPS` grant, persisted device-locally (new DL-16), copied at STAGE; the STAGE probe time is recorded separately as `probe_at_utc` | PL-31 |
 | GC-08 | 25 | E, depends on EP-01 | `T-STP-D17`: arm ≥24 h earlier; rehearsal under the same-day invariants; no "next midnight" cutoff | PL-32 |
-| GC-09 | 26 | O (plan approval) | Plan frozen at the owner's approval (01 change-control rule, GOV-01); P12.10 becomes the Release 1 freeze note | PL-33 |
+| GC-09 | 26 | O (plan approval) | Plan frozen by owner approval A-01 (13 December 2026); P12.10 remains the Release 1 freeze note | PL-33 — CLOSED |
 | GC-10 | 20 | M | Ledger obligations get task owners: run share image → P6.8; refresh-rate and shell behaviours → P2a.4; motion specs → P2a.1, checklist → P12.1. P8.4 stays PR screens. No new task ID | PL-20–PL-23 |
 | GC-11 | 21 | E | `T-MIG-03` characterisation runs in P1.9 (before the P3.11 identity freeze); P1.9 also needs P1.7 | PL-24 |
 | GC-12 | 22 | E | P0.8 owns the count-generation script: `tools/plan/generate_counts.py`, acceptance AC1–AC6 (23.8) | PL-25 |
@@ -3808,7 +3808,7 @@ Historical checklists, old OPEN labels and pre-answer proposals remain evidence 
 
 ## 23.2 Change control
 
-- **GOV-01:** v1.2 remains a draft until the owner records A-01 approval. The documentation integration package does not freeze it.
+- **GOV-01:** A-01 was approved on 13 December 2026; v1.2 is frozen as the baseline. Any material scope, architecture, safety, data-integrity or critical-path change requires a dated owner-approved amendment.
 - **GOV-02:** after owner approval, non-material engineering findings go to the engineering decision log.
 - **GOV-03:** changes to architecture, safety, data integrity, authority model or critical path require a dated plan revision and owner approval.
 - **GOV-04:** task, test, requirement, decision and ledger IDs remain stable; never renumber/reuse them.
@@ -3828,7 +3828,7 @@ Historical checklists, old OPEN labels and pre-answer proposals remain evidence 
 | GC-06 | APPROVED — mechanical | Observation length is OD-11, not a silent default. OD-11 is now approved at 14 consecutive days. |
 | GC-07 | APPROVED | Separate persisted `armed_at_utc`/DL-16 from STAGE `probe_at_utc` and probe status. |
 | GC-08 | APPROVED | Rehearsal follows same-day cutoff; no “next midnight” cutoff. Depends on approved EP-01. |
-| GC-09 | OPEN | Whole-plan freeze remains tied to A-01; do not mark complete. |
+| GC-09 | CLOSED — A-01 | The owner approved and froze the complete v1.2 baseline on 13 December 2026. |
 | GC-10 | APPROVED — mechanical | Assign share image, shell/refresh and motion work to P6.8, P2a.4, P2a.1 and P12.1. |
 | GC-11 | APPROVED | Run T-MIG-03 in P1.9 before P3.11 identity freeze, then rerun in P10a. |
 | GC-12 | APPROVED | P0.8 owns deterministic count-generation script and outputs. |
@@ -3853,14 +3853,14 @@ Historical checklists, old OPEN labels and pre-answer proposals remain evidence 
 - **PL-26/PL-27/PL-28:** approved through GC-14/GC-15/GC-16.
 - **PL-29:** superseded by C-03; L21 file sync is DROP, not LATER.
 - **PL-30/PL-31/PL-32:** approved through GC-17/GC-07/GC-08.
-- **PL-33:** OPEN with A-01; it cannot declare the plan frozen before owner approval.
+- **PL-33:** CLOSED by the owner’s A-01 approval on 13 December 2026; it no longer blocks the plan freeze.
 - **PL-34:** approved mechanical update to the dependency-check description. Rerun the check after the final texts are assembled.
 
 ## 23.5 Integration/approval state
 
 The 13 December decision record, current feature ledger, section amendments, risks, owner register, milestones, evidence addendum and governance/correction register form the reconciled v1.2 working draft. The original detailed section files are retained as baseline sources and must be read together with the amendment layer. This package is not a claim that every original paragraph was destructively rewritten or that all static checks have been rerun.
 
-**Still required:** independent review of the reconciled plan; rerun graph/reference/count checks against the assembled final text; owner review of unresolved items; explicit A-01 decision. No app code, Gradle, manifest, workflow, signing key or Legacy change is authorised until that approval and the M0 entry gates are complete.
+**Still required:** independent technical consistency review; rerun graph/reference/count checks against the assembled final text; owner review of unresolved items. A-01 is approved and M0 is authorised. P1 implementation remains blocked until SG-PRE passes. No production identity/signing, real-data build, Authority Transfer, cutover or Legacy retirement is authorised by A-01.
 
 
 ---
@@ -3874,8 +3874,6 @@ This is the **current** short list. The 12 December `SUPPORT/PART3_APPROVALS_REQ
 ## Owner choices still needed
 
 | Item | What remains |
-|---|---|
-| A-01 | Review the reconciled v1.2 plan and explicitly approve/freeze it, or request changes. |
 | OD-01 / G-ID | Select exact production reverse-DNS application ID. |
 | OD-03 | After Health Connect S2/S2h phone tests, choose whether any fallback is needed. |
 | OD-12 | Record scheduled-export destination, route policy and encryption settings. Keep scheduled export OFF until then. |

@@ -6,7 +6,7 @@ This is the **current** short list. The 12 December `SUPPORT/PART3_APPROVALS_REQ
 
 | Item | What remains |
 |---|---|
-| A-01 | Review the reconciled v1.2 plan and explicitly approve/freeze it, or request changes. |
+| A-01 | **CLOSED 13 Dec 2026** — owner explicitly approved/froze the complete v1.2 plan. See `docs/log/2026-12-13_A01-owner-approval.md`. |
 | OD-01 / G-ID | Select exact production reverse-DNS application ID. |
 | OD-03 | After Health Connect S2/S2h phone tests, choose whether any fallback is needed. |
 | OD-12 | Record scheduled-export destination, route policy and encryption settings. Keep scheduled export OFF until then. |

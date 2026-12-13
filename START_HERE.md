@@ -2,14 +2,14 @@
 
 **Status updated:** 13 December 2026  
 **Repository:** `opkillerbg-dev/Aeruno-Native-beta` · branch `main`  
-**Source snapshot reviewed for Stage 1:** `5bc619056b6789d5b54dca19c010c14354017428`  
+**P0.1 live main HEAD:** `90fbcbaadd3b06254a1031d8651a38e24822e8be`  
 **Canonical plan:** `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/MASTER_DEVELOPMENT_PLAN_v1.2_CANONICAL_REVIEW_DRAFT.md`
 
 ## Current status
 
 The v1.2 plan has been consolidated into one review document containing detailed sections 1–16, the 13 December owner decisions, authoritative amendments, current sections 17–23, open approvals and appendices. Original section and integration files are retained as supporting history, not competing current reading copies.
 
-The plan is **not owner-approved or frozen**. A-01 still requires explicit owner review and approval. Until A-01 and the M0 entry gates are complete, do not begin product implementation.
+The complete v1.2 plan was explicitly approved and frozen by the owner on 13 December 2026 (A-01). M0 is now authorized. P1 product implementation remains blocked until all SG-PRE conditions are met.
 
 ## Read first
 
@@ -37,8 +37,12 @@ Old Money Light is the first theme to complete. Build an extensible theme founda
 
 ## Current engineering boundary
 
-No product implementation is authorised until A-01 is explicitly approved and M0 entry gates pass. Signing Option A is selected, but the GitHub Environment approval path must pass its tests before any production signing. The exact production application ID remains open. No credentials, keys, personal data or backups go in the public repository.
+A-01 is approved; M0 is authorized. P1 and later product implementation is not authorized until SG-PRE passes. Signing Option A is selected, but the GitHub Environment approval path must pass its tests before any production signing. The exact production application ID remains open. No credentials, keys, personal data or backups go in the public repository.
 
 ## Update workflow
 
-Upload one `update.zip` to the repository root. `Apply update` extracts included relative paths, commits them and runs its configured build workflow. The current updater skips `.github/` files. Never include credentials, signing material, personal data, backups or Legacy source. `DELETE.txt` support is approved as a future P0.4 requirement; it is not implemented in the current updater until verified.
+Upload one `update.zip` to the repository root. The baseline updater is being replaced under P0.4 by a read-only preflight and a separate bytes-only apply job. Until that replacement is verified, do not upload update ZIPs. Never include credentials, signing material, personal data, backups or Legacy source.
+
+## M0 status
+
+A-01 approved/frozen 13 December 2026. P0.1 repository baseline captured. Remaining M0 tasks and owner-only evidence are tracked in `docs/log/` and the canonical v1.2 plan. Do not begin P1 before SG-PRE.

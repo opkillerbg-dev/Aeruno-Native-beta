@@ -6,7 +6,7 @@ Read `START_HERE.md` and the documents in `AERUNO_HANDOFF/` before suggesting or
 
 1. **Inspect before you act.** Open the real files. Repo documentation can be stale; the source and the `AERUNO_HANDOFF/` evidence tags tell you how far to trust a statement.
 2. **Evidence honesty.** Never say "tested", "works", "smooth" or "fast" without naming what was run and where. A sandbox run is not a phone test. See the tags in `START_HERE.md`.
-3. **The owner decides.** Architecture, identity, signing, scope and design direction are controlled by dated owner decisions. Never settle an open choice silently. The v1.2 canonical review draft is the current decision and dependency source; it remains unapproved until A-01 is recorded.
+3. **The owner decides.** Architecture, identity, signing, scope and design direction are controlled by dated owner decisions. Never settle an open choice silently. The v1.2 canonical review draft is the current frozen decision and dependency source; A-01 was approved on 13 December 2026. OPEN items remain open unless separately approved.
 4. **Current architecture (owner decision 2026-11-23): Path A — Kotlin + Jetpack Compose.** The owner selected the native Android route. HTML files are design/interaction specifications, not automatically converted production screens. Approved screens must be recreated in Compose. Follow `AERUNO_HANDOFF/IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md`; do not silently switch to Path B.
 5. **Two codebases, do not mix them up.** The legacy app (`AERUNO_HANDOFF/legacy-reference/`, a read-only copy at v150) is the functional asset. The native prototype (`app/`) is an experiment. Never edit `AERUNO_HANDOFF/legacy-reference/`; if legacy needs changing, that happens in the legacy repository and only with the owner's explicit OK.
 6. **Frozen without explicit OK:** legacy app id (`com.arya.fit3`) and signing key, storage key `aryaApp2`, storage schema and backup format, native service architecture. The prototype's own id (`com.aeruno.nativeprototype`) is temporary.
@@ -222,3 +222,8 @@ Order: N00 -> N01 -> N02 -> N03 -> N04 -> N05 -> N06 -> N07 -> N08. Each card en
 ## 13. Definition of done for the bounded native proof
 
 The native visual proof is complete when it looks acceptable on the real phone; the type hierarchy is clear; variant A is confirmed as true backdrop blur; the variants are measured under the rules above; the verified/not-verified list is clear; and nothing in the frozen list was touched. This closes the prototype quality gate and informs Path A implementation; it is not a Path A vs Path B vote. The owner approves the next implementation slice separately.
+
+
+## M0 supersession note (13 December 2026)
+
+The bounded N00–N08 prototype card list below is historical proof-work, not the current implementation roadmap. The owner-approved v1.2 canonical plan controls M0/P1 sequencing. D23–D26 control over any older text: Room holds portable data and portable settings; DataStore holds device-local preferences/state; Legacy remains frozen/read-only and Native becomes sole system of record only after verified Authority Transfer; Legacy retirement is a separate post-cutover stage; both AERUNO-managed backup and Android Auto Backup are retained. The current M0 task list is P0.1–P0.11; P0.7 requires owner phone evidence or a dated owner waiver. Do not use this note to close any other open decision.

@@ -18,7 +18,7 @@ The owner has not thereby approved or finalised:
 
 - The production application ID/package name or signing/release strategy. `com.aeruno.nativeprototype` remains temporary.
 - Whether this repository remains the final production repository or a later clean production repository is created.
-- The complete database schema, Room migrations, DataStore keys, or final repository/domain module boundaries.
+- The complete database schema and Room migrations remain to be implemented; portable app data and portable settings use Room (D23), while DataStore is restricted to device-local preferences/state. The canonical v1.2 plan defines the current module boundaries.
 - The detailed legacy data migration/import UX and release cutover date.
 - Permissions, privacy disclosures, distribution channel or store-release settings.
 
