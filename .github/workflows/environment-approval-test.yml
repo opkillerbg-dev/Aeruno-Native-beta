@@ -1,0 +1,65 @@
+name: Test production-signing Environment (M0)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-signing-environment-test
+  cancel-in-progress: false
+
+jobs:
+  secret-isolation-outside:
+    name: T-CI-ENV-02 — Environment secret unavailable outside Environment
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      M0_PROBE_SECRET: ${{ secrets.M0_PROBE_SECRET }}
+    steps:
+      - name: Confirm Environment secret is empty outside its Environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${M0_PROBE_SECRET:-}" ]; then
+            echo "::error::Environment secret leaked to a job outside production-signing."
+            exit 1
+          fi
+          echo "PASS: production-signing secret is unavailable outside its Environment."
+
+  owner-approved-environment:
+    name: T-CI-ENV-01/03 — Required reviewer gate and public-repository guard
+    if: github.ref == 'refs/heads/main'
+    needs: secret-isolation-outside
+    runs-on: ubuntu-24.04
+    environment: production-signing
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      M0_PROBE_SECRET: ${{ secrets.M0_PROBE_SECRET }}
+    steps:
+      - name: Confirm the job received the test-only Environment secret after approval
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${M0_PROBE_SECRET:-}" ]; then
+            echo "::error::Required-reviewer gate passed but the Environment probe secret is unavailable."
+            exit 1
+          fi
+          echo "PASS: the Environment secret became available only after this job entered production-signing."
+
+      - name: Refuse private repositories (T-CI-ENV-03)
+        shell: bash
+        run: |
+          set -euo pipefail
+          visibility="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.visibility')"
+          echo "Repository visibility: ${visibility}"
+          if [ "${visibility}" != "public" ]; then
+            echo "::error::Production signing Environment must refuse a private repository."
+            exit 1
+          fi
+          echo "PASS: repository is public."
