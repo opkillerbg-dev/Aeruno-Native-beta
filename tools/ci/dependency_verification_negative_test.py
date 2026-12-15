@@ -66,7 +66,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="aeruno-gradle-verification-") as tmp:
         project = Path(tmp)
-        shutil.copy2(metadata, project / "gradle" / "verification-metadata.xml") if (project / "gradle").mkdir(exist_ok=True) is None else None
+        metadata_dir = project / "gradle"
+        metadata_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(metadata, metadata_dir / "verification-metadata.xml")
 
         repository = project / "repo" / component_path
         repository.mkdir(parents=True, exist_ok=True)
