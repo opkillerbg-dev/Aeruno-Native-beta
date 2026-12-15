@@ -407,22 +407,30 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
         self.assertFalse((self.zone2_repo / rel_path).exists())
 
 
-    def test_zone2_rechecks_all_tci10_protected_paths_for_adds_and_deletions(self) -> None:
-        """Zone 2 must independently reject protected additions and DELETE.txt targets."""
+    def test_zone2_rechecks_tci10_add_change_and_delete_for_every_protected_root(self) -> None:
+        """Zone 2 must independently reject adds, overwrites and DELETE.txt targets."""
         protected_paths = [
-            "AERUNO_HANDOFF/LEGACY-REFERENCE/t_ci10_probe.txt",
-            "TOOLS/UPDATE/t_ci10_probe.py",
-            ".GITHUB/workflows/t_ci10_probe.yml",
+            ("AERUNO_HANDOFF/LEGACY-REFERENCE/t_ci10_probe.txt",
+             "AERUNO_HANDOFF/legacy-reference/t_ci10_probe.txt"),
+            ("TOOLS/UPDATE/t_ci10_probe.py", "tools/update/t_ci10_probe.py"),
+            (".GITHUB/workflows/t_ci10_probe.yml", ".github/workflows/t_ci10_probe.yml"),
         ]
-        for operation in ("add", "delete"):
-            for protected_path in protected_paths:
-                with self.subTest(operation=operation, protected_path=protected_path):
+        for operation in ("add", "change", "delete"):
+            for add_path, change_path in protected_paths:
+                with self.subTest(operation=operation, path=change_path):
                     zip_path = self.zone1 / "t-ci10-matrix.zip"
+                    if operation == "change":
+                        for root in (self.zone1_repo, self.zone2_repo):
+                            target = root / change_path
+                            target.parent.mkdir(parents=True, exist_ok=True)
+                            target.write_text("original protected content", encoding="utf-8")
                     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
                         if operation == "add":
-                            zf.writestr(protected_path, "must never be applied")
+                            zf.writestr(add_path, "must never be applied")
+                        elif operation == "change":
+                            zf.writestr(change_path, "must never overwrite protected content")
                         else:
-                            zf.writestr("DELETE.txt", protected_path + "\n")
+                            zf.writestr("DELETE.txt", add_path + "\n")
 
                     self.zone2_zip = self.zone2_artifacts / "t-ci10-matrix.zip"
                     self.zone2_manifest = self.zone2_artifacts / "t-ci10-matrix-manifest.json"
@@ -441,6 +449,53 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                     self.assertIn("protected path", result.stderr)
                     self.assertEqual(self.snapshot(self.zone2_repo), before)
+
+    def test_delete_txt_applies_an_ordinary_file_after_validation(self) -> None:
+        """DELETE.txt can remove an ordinary file after preflight and Zone 2 revalidation."""
+        rel_path = "p0_4_probe/retire_me.txt"
+        for root in (self.zone1_repo, self.zone2_repo):
+            target = root / rel_path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("obsolete but unprotected", encoding="utf-8")
+
+        zip_path = self.zone1 / "ordinary-deletion.zip"
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("DELETE.txt", rel_path + "\n")
+        manifest_path = self.zone1 / "ordinary-deletion-manifest.json"
+        report_path = self.zone1 / "ordinary-deletion-report.md"
+        env = os.environ.copy()
+        env.update({
+            "GITHUB_SHA": SOURCE_SHA,
+            "GITHUB_RUN_ID": RUN_ID,
+            "GITHUB_REF_NAME": "main",
+        })
+        preflight = subprocess.run(
+            [
+                sys.executable, str(PREFLIGHT),
+                "--zip", str(zip_path),
+                "--repo-root", str(self.zone1_repo),
+                "--manifest", str(manifest_path),
+                "--report", str(report_path),
+            ],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=30, check=False,
+        )
+        self.assertEqual(preflight.returncode, 0, preflight.stdout + preflight.stderr)
+        self.assertEqual(json.loads(manifest_path.read_text(encoding="utf-8"))["build_status"], "not_required")
+        self.zone2_zip = self.zone2_artifacts / "ordinary-deletion.zip"
+        self.zone2_manifest = self.zone2_artifacts / "ordinary-deletion-manifest.json"
+        shutil.copy2(zip_path, self.zone2_zip)
+        shutil.copy2(manifest_path, self.zone2_manifest)
+
+        before = self.snapshot(self.zone2_repo)
+        applied = self.run_apply()
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertFalse((self.zone2_repo / rel_path).exists())
+        self.assertIn(rel_path, (self.zone2 / "apply-summary.txt").read_text(encoding="utf-8"))
+        self.assertNotIn(rel_path, self.snapshot(self.zone2_repo))
+        self.assertEqual(
+            (self.zone2_repo / "README.md").read_bytes(),
+            before["README.md"],
+        )
 
 class ApplyWorkflowContractTests(unittest.TestCase):
     """Check that the workflow connects the reviewed zones as intended."""

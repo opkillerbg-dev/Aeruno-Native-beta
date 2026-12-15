@@ -161,20 +161,25 @@ class PreflightTests(unittest.TestCase):
             else: os.environ["GITHUB_REF_NAME"] = old
 
 
-    def test_t_ci_10_add_and_delete_matrix_rejects_every_protected_root(self):
+    def test_t_ci_10_add_change_and_delete_matrix_rejects_every_protected_root(self):
         protected_paths = [
-            "AERUNO_HANDOFF/LEGACY-REFERENCE/probe.txt",
-            "TOOLS/UPDATE/probe.py",
-            ".GITHUB/workflows/probe.yml",
+            ("AERUNO_HANDOFF/LEGACY-REFERENCE/probe.txt",
+             "AERUNO_HANDOFF/legacy-reference/probe.txt"),
+            ("TOOLS/UPDATE/probe.py", "tools/update/probe.py"),
+            (".GITHUB/workflows/probe.yml", ".github/workflows/probe.yml"),
         ]
-        for operation in ("add", "delete"):
-            for path in protected_paths:
-                with self.subTest(operation=operation, path=path):
-                    entries = (
-                        [(path, b"must be rejected")]
-                        if operation == "add"
-                        else [("DELETE.txt", (path + "\n").encode("utf-8"))]
-                    )
+        for operation in ("add", "change", "delete"):
+            for add_path, change_path in protected_paths:
+                with self.subTest(operation=operation, path=change_path):
+                    if operation == "change":
+                        target = self.root / change_path
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_text("original protected content", encoding="utf-8")
+                        entries = [(change_path, b"must not overwrite protected content")]
+                    elif operation == "add":
+                        entries = [(add_path, b"must be rejected")]
+                    else:
+                        entries = [("DELETE.txt", (add_path + "\n").encode("utf-8"))]
                     self.reject(entries, "protected path")
 
 if __name__ == "__main__": unittest.main(verbosity=2)
