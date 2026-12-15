@@ -157,6 +157,7 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
     def test_zone1_preflight_artifact_handoff_zone2_apply_is_bytes_only(self) -> None:
         manifest = json.loads(self.zone2_manifest.read_text(encoding="utf-8"))
         self.assertEqual(manifest["source_commit"], SOURCE_SHA)
+        self.assertEqual(manifest["preflight_base_commit"], SOURCE_SHA)
         self.assertEqual(manifest["build_run_id"], RUN_ID)
         self.assertEqual(manifest["build_status"], "green")
         self.assertEqual(manifest["file_count"], 2)
@@ -556,6 +557,19 @@ class ApplyWorkflowContractTests(unittest.TestCase):
         self.assertIn("python tools/update/preflight.py", preflight_commands)
         self.assertIn("--overlay-dir", preflight_commands)
         self.assertIn("python -m unittest discover -s tools/update/tests", preflight_commands)
+        baseline_step = next(
+            step for step in preflight["steps"]
+            if step.get("name") == "Fetch latest main baseline for candidate testing"
+        )
+        self.assertIn("git fetch --no-tags", baseline_step["run"])
+        self.assertIn("git worktree add --detach", baseline_step["run"])
+        self.assertIn("AERUNO_PREFLIGHT_BASE_SHA", baseline_step["run"])
+        event_zip_step = next(
+            step for step in preflight["steps"]
+            if step.get("name") == "Validate event ZIP and stage disposable candidate"
+        )
+        self.assertIn('$GITHUB_WORKSPACE/update.zip', event_zip_step["run"])
+        self.assertIn('--repo-root "$RUNNER_TEMP/update-preflight/base"', event_zip_step["run"])
 
         impact_step = next(
             step for step in preflight["steps"]
@@ -575,8 +589,21 @@ class ApplyWorkflowContractTests(unittest.TestCase):
         apply_commands = "\n".join(
             step.get("run", "") for step in apply["steps"]
         )
-        self.assertIn("python tools/update/apply.py", apply_commands)
-        self.assertIn("git push origin HEAD:main", apply_commands)
+        auth_step = next(
+            step for step in apply["steps"]
+            if step.get("name") == "Configure authenticated Git push"
+        )
+        publisher_step = next(
+            step for step in apply["steps"]
+            if step.get("name") == "Apply event ZIP to latest safe main with bounded retry"
+        )
+        self.assertLess(apply["steps"].index(auth_step), apply["steps"].index(publisher_step))
+        self.assertIn("gh auth setup-git", auth_step["run"])
+        self.assertIn("python tools/update/publish.py", publisher_step["run"])
+        self.assertIn("--source-repo", publisher_step["run"])
+        self.assertIn("--max-push-attempts 5", publisher_step["run"])
+        self.assertNotIn("git rm -q update.zip", apply_commands)
+        self.assertNotIn("git push origin HEAD:main", apply_commands)
 
 
 if __name__ == "__main__":

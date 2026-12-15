@@ -158,6 +158,33 @@ class ApplyWorkflowFailureContractTests(unittest.TestCase):
         self.assertEqual(self.apply["permissions"], {"contents": "write", "actions": "write"})
 
 
+
+    def test_zone2_rebuilds_against_latest_main_and_preserves_later_uploads(self) -> None:
+        steps = self.workflow["jobs"]["preflight"]["steps"]
+        baseline = next(
+            step for step in steps
+            if step.get("name") == "Fetch latest main baseline for candidate testing"
+        )
+        validate = next(
+            step for step in steps
+            if step.get("name") == "Validate event ZIP and stage disposable candidate"
+        )
+        self.assertIn("refs/heads/main", baseline["run"])
+        self.assertIn("AERUNO_PREFLIGHT_BASE_SHA", baseline["run"])
+        self.assertIn("$GITHUB_WORKSPACE/update.zip", validate["run"])
+        self.assertIn('"$RUNNER_TEMP/update-preflight/base"', validate["run"])
+
+        apply_steps = self.workflow["jobs"]["apply"]["steps"]
+        publisher = next(
+            step for step in apply_steps
+            if step.get("name") == "Apply event ZIP to latest safe main with bounded retry"
+        )
+        self.assertIn("tools/update/publish.py", publisher["run"])
+        self.assertIn("--max-push-attempts 5", publisher["run"])
+        self.assertNotIn("git rm -q update.zip", publisher["run"])
+        self.assertNotIn("git push origin HEAD:main", publisher["run"])
+
+
 class ApplyWorkflowConcurrencyContractTests(unittest.TestCase):
     """Verify serialization is configured at the whole-workflow boundary."""
 
