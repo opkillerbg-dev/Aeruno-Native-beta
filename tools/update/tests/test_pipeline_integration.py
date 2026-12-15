@@ -214,6 +214,134 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
         self.assertEqual(self.snapshot(self.zone2_repo), before)
 
 
+    def test_gradle_version_catalog_is_build_affecting_and_requires_green(self) -> None:
+        """A Gradle/dependency edit is labelled and cannot reach Zone 2 before a green candidate build."""
+        rel_path = "gradle/libs.versions.toml"
+        payload = '[versions]\nprobe = "1.0"\n'
+        build_zip = self.zone1 / "build-affecting-update.zip"
+        with zipfile.ZipFile(build_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(rel_path, payload)
+
+        manifest_path = self.zone1 / "build-affecting-manifest.json"
+        report_path = self.zone1 / "build-affecting-report.md"
+        candidate_path = self.zone1 / "build-affecting-candidate"
+        env = os.environ.copy()
+        env.update({
+            "GITHUB_SHA": SOURCE_SHA,
+            "GITHUB_RUN_ID": RUN_ID,
+            "GITHUB_REF_NAME": "main",
+        })
+        result = subprocess.run(
+            [
+                sys.executable, str(PREFLIGHT),
+                "--zip", str(build_zip),
+                "--repo-root", str(self.zone1_repo),
+                "--manifest", str(manifest_path),
+                "--report", str(report_path),
+                "--overlay-dir", str(candidate_path),
+            ],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertTrue(manifest["build_affecting"])
+        self.assertEqual(manifest["build_status"], "pending")
+        self.assertIn("- BUILD-AFFECTING: TRUE", report_path.read_text(encoding="utf-8"))
+
+        # The apply-side gate must refuse the update before touching Zone 2.
+        self.zone2_zip = self.zone2_artifacts / "build-affecting-update.zip"
+        self.zone2_manifest = self.zone2_artifacts / "build-affecting-manifest.json"
+        shutil.copy2(build_zip, self.zone2_zip)
+        shutil.copy2(manifest_path, self.zone2_manifest)
+        before = self.snapshot(self.zone2_repo)
+        rejected = self.run_apply()
+        self.assertEqual(rejected.returncode, 2, rejected.stdout + rejected.stderr)
+        self.assertIn("successful preflight build evidence", rejected.stderr)
+        self.assertEqual(self.snapshot(self.zone2_repo), before)
+
+        # Model the trusted workflow's mark-green step after candidate build success.
+        mark_green = subprocess.run(
+            [
+                sys.executable, str(PREFLIGHT),
+                "--manifest", str(manifest_path),
+                "--mark-build-green",
+            ],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(mark_green.returncode, 0, mark_green.stdout + mark_green.stderr)
+        green_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(green_manifest["build_status"], "green")
+        shutil.copy2(manifest_path, self.zone2_manifest)
+
+        applied = self.run_apply()
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertEqual(
+            (self.zone2_repo / rel_path).read_text(encoding="utf-8"),
+            payload,
+        )
+
+    def test_protected_path_is_rejected_again_by_apply_before_any_write(self) -> None:
+        """Exercise the second protected-path check at the Zone 2 CLI boundary."""
+        protected_path = "AERUNO_HANDOFF/legacy-reference/data.js"
+        with zipfile.ZipFile(self.zone1_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(protected_path, "must never be written")
+        manifest_path = self.zone1 / "protected-manifest.json"
+        report_path = self.zone1 / "protected-report.md"
+
+        env = os.environ.copy()
+        env.update({
+            "GITHUB_SHA": SOURCE_SHA,
+            "GITHUB_RUN_ID": RUN_ID,
+            "GITHUB_REF_NAME": "main",
+        })
+        preflight = subprocess.run(
+            [
+                sys.executable, str(PREFLIGHT),
+                "--zip", str(self.zone1_zip),
+                "--repo-root", str(self.zone1_repo),
+                "--manifest", str(manifest_path),
+                "--report", str(report_path),
+            ],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(preflight.returncode, 2)
+        self.assertIn("protected path", preflight.stderr)
+
+        # Even if an untrusted producer supplies a hand-built manifest, Zone 2
+        # re-runs the validator before the first repository mutation.
+        self.zone2_zip = self.zone2_artifacts / "protected-update.zip"
+        shutil.copy2(self.zone1_zip, self.zone2_zip)
+        forged_manifest = {
+            "source_commit": SOURCE_SHA,
+            "build_run_id": RUN_ID,
+            "build_status": "not_required",
+        }
+        self.zone2_manifest = self.zone2_artifacts / "forged-protected-manifest.json"
+        self.zone2_manifest.write_text(
+            json.dumps(forged_manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        before = self.snapshot(self.zone2_repo)
+        applied = self.run_apply()
+        self.assertEqual(applied.returncode, 2, applied.stdout + applied.stderr)
+        self.assertIn("protected path", applied.stderr)
+        self.assertEqual(self.snapshot(self.zone2_repo), before)
+
 class ApplyWorkflowContractTests(unittest.TestCase):
     """Check that the workflow connects the reviewed zones as intended."""
 
@@ -272,6 +400,21 @@ class ApplyWorkflowContractTests(unittest.TestCase):
         self.assertIn("python tools/update/preflight.py", preflight_commands)
         self.assertIn("--overlay-dir", preflight_commands)
         self.assertIn("python -m unittest discover -s tools/update/tests", preflight_commands)
+
+        impact_step = next(
+            step for step in preflight["steps"]
+            if step.get("name") == "Inspect update impact"
+        )
+        self.assertIn("build_affecting", impact_step["run"])
+        build_step = next(
+            step for step in preflight["steps"]
+            if step.get("name") == "Build candidate APK when BUILD-AFFECTING"
+        )
+        self.assertEqual(
+            build_step["if"],
+            "steps.impact.outputs.needs_build == 'true'",
+        )
+        self.assertIn("assembleDebug", build_step["run"])
 
         apply_commands = "\n".join(
             step.get("run", "") for step in apply["steps"]
