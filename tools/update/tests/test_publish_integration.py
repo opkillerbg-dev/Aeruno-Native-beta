@@ -31,6 +31,7 @@ class PublishQueueIntegrationTests(unittest.TestCase):
         (self.seed / "README.md").write_text("base repository\n", encoding="utf-8")
         self.git(self.seed, "add", "README.md")
         self.git(self.seed, "commit", "-m", "initial base")
+        self.initial_sha = self.git(self.seed, "rev-parse", "HEAD").stdout.strip()
         self.git(self.seed, "remote", "add", "origin", str(self.origin))
         self.git(self.seed, "push", "-u", "origin", "HEAD:refs/heads/main")
         self.git(None, "--git-dir", str(self.origin), "symbolic-ref", "HEAD", "refs/heads/main")
@@ -315,6 +316,29 @@ class PublishQueueIntegrationTests(unittest.TestCase):
             "third race payload\n",
         )
         self.assertFalse((final_main / "update.zip").exists())
+
+
+    def test_manifest_tested_base_must_include_its_upload_event_commit(self) -> None:
+        archive = self.make_zip("detached.zip", {"detached/payload.txt": "not applied\n"})
+        event = self.upload(archive, "detached")
+        event_checkout = self.clone_at(event, "detached-event")
+        base = self.clone_at(event, "detached-base")
+        artifact, manifest = self.preflight(
+            event_checkout, base, event, "detached-run", self.base / "detached-artifact"
+        )
+
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["preflight_base_commit"] = self.initial_sha
+        manifest.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+        before = self.remote_head()
+        result = self.publish(event_checkout, artifact, manifest, "detached")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("preflight base does not include the upload event commit", result.stderr)
+        self.assertEqual(self.remote_head(), before)
+        after = self.snapshot_main("detached-after")
+        self.assertEqual((after / "update.zip").read_bytes(), archive.read_bytes())
+        self.assertFalse((after / "detached/payload.txt").exists())
 
     def test_main_code_change_after_candidate_testing_fails_closed(self) -> None:
         zip_one = self.make_zip("unsafe-one.zip", {"unsafe/payload.txt": "must not apply\n"})

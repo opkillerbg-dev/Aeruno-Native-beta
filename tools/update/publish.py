@@ -45,6 +45,24 @@ def fetch_latest_main(source_repo: Path) -> str:
     return git(source_repo, "rev-parse", "refs/remotes/origin/main").stdout.strip()
 
 
+def assert_upload_event_precedes_tested_base(
+    source_repo: Path, event_commit: str, tested_base: str
+) -> None:
+    event_is_ancestor = git(
+        source_repo,
+        "merge-base",
+        "--is-ancestor",
+        event_commit,
+        tested_base,
+        check=False,
+    )
+    if event_is_ancestor.returncode:
+        raise PublishError(
+            "the preflight base does not include the upload event commit; "
+            "refusing a detached or stale update artifact"
+        )
+
+
 def assert_only_upload_zip_advanced(
     source_repo: Path, tested_base: str, latest_main: str
 ) -> None:
@@ -140,6 +158,7 @@ def publish_update(
     created_worktree = False
     try:
         latest = fetch_latest_main(source_repo)
+        assert_upload_event_precedes_tested_base(source_repo, event_commit, tested_base)
         assert_only_upload_zip_advanced(source_repo, tested_base, latest)
         git(source_repo, "worktree", "add", "--detach", str(worktree_path), latest)
         created_worktree = True
