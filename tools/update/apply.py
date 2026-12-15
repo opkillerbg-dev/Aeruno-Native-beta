@@ -67,7 +67,7 @@ def main() -> int:
     args=ap.parse_args()
     try:
         paths=apply(Path(args.zip),Path(args.manifest),Path(args.repo_root),args.expected_branch)
-        Path(args.output).write_text("Applied by bytes only; no ZIP content executed.\\n"+"\\n".join(paths)+"\\n",encoding="utf-8")
+        Path(args.output).write_text("Applied by bytes only; no ZIP content executed.\n"+"\n".join(paths)+"\n",encoding="utf-8")
         print(f"APPLIED {len(paths)} validated paths")
         return 0
     except Exception as e:

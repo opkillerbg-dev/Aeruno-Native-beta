@@ -74,7 +74,28 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue(self.zone1_manifest.is_file())
+
+        # Mirror the workflow's "Mark preflight build green" step. This also
+        # ensures that the manifest remains valid JSON after the rewrite.
+        mark_green = subprocess.run(
+            [
+                sys.executable, str(PREFLIGHT),
+                "--manifest", str(self.zone1_manifest),
+                "--mark-build-green",
+            ],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(mark_green.returncode, 0, mark_green.stdout + mark_green.stderr)
+        written_manifest = json.loads(self.zone1_manifest.read_text(encoding="utf-8"))
+        self.assertEqual(written_manifest["build_status"], "green")
+        self.assertTrue(self.zone1_manifest.read_text(encoding="utf-8").endswith("\n"))
+        report_text = self.zone1_report.read_text(encoding="utf-8")
+        self.assertIn("\n\n**Result:** PASS\n\n", report_text)        self.assertTrue(self.zone1_manifest.is_file())
         self.assertTrue(self.zone1_report.is_file())
         self.assertIn("PASS", self.zone1_report.read_text(encoding="utf-8"))
         self.assertEqual(
@@ -136,7 +157,7 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
         manifest = json.loads(self.zone2_manifest.read_text(encoding="utf-8"))
         self.assertEqual(manifest["source_commit"], SOURCE_SHA)
         self.assertEqual(manifest["build_run_id"], RUN_ID)
-        self.assertEqual(manifest["build_status"], "not_required")
+        self.assertEqual(manifest["build_status"], "green")
         self.assertEqual(manifest["file_count"], 2)
 
         before = self.snapshot(self.zone2_repo)
@@ -157,7 +178,15 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
             before["README.md"],
         )
         summary = (self.zone2 / "apply-summary.txt").read_text(encoding="utf-8")
-        self.assertIn("Applied by bytes only; no ZIP content executed.", summary)
+        self.assertEqual(
+            summary.splitlines(),
+            [
+                "Applied by bytes only; no ZIP content executed.",
+                PAYLOAD_PATH,
+                SCRIPT_PATH,
+            ],
+        )
+        self.assertTrue(summary.endswith("\n"))
         self.assertEqual(
             set(self.snapshot(self.zone2_repo)),
             {"README.md", PAYLOAD_PATH, SCRIPT_PATH},
