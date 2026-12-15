@@ -1,7 +1,11 @@
 name: P0.4 updater concurrency probe
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - m0/p0.4-workflow-e2e-2026-12-15
+    paths:
+      - "P0_4_CONCURRENCY_PROBE/**"
 
 permissions: {}
 concurrency:
