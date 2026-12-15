@@ -135,6 +135,8 @@ def inspect_zip(zip_path: Path, repo_root: Path) -> dict:
         for info in infos:
             raw = info.filename
             rel = safe_path(raw, allow_directory=info.is_dir())
+            if rel.casefold() == "update.zip" or rel.casefold().startswith("update.zip/"):
+                raise Reject(f"reserved workflow input path: {rel}")
             if info.is_dir():
                 reason = protected_reason(rel + "/")
                 if reason:

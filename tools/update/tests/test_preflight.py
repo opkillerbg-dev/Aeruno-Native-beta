@@ -182,4 +182,9 @@ class PreflightTests(unittest.TestCase):
                         entries = [("DELETE.txt", (add_path + "\n").encode("utf-8"))]
                     self.reject(entries, "protected path")
 
+
+    def test_rejects_update_zip_as_a_payload_or_directory(self):
+        self.reject([("update.zip", b"replacement control archive")], "reserved workflow input")
+        self.reject([("update.zip/child.txt", b"control path collision")], "reserved workflow input")
+
 if __name__ == "__main__": unittest.main(verbosity=2)
