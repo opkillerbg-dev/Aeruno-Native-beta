@@ -23,7 +23,7 @@ G01 Plan Task 1 (canonical day model and progress metrics) and Task 2 (Weekly Rh
 | P0.3 — domain module | Present; pure-Kotlin boundary test passes |
 | P0.4 — update pipeline | Two-zone preflight/apply implementation present; 18 adversarial tests pass; full workflow-level apply path still unverified |
 | P0.5 — diagnostics | Debug, spike and step-writer APKs build and pass isolation checks; owner phone verification pending |
-| P0.6 — documentation | In progress: reconcile stale active instructions, add T-LGX-10 and log its evidence |
+| P0.6 — documentation | Complete on review branch `31cd483`; T-LGX-10 and full CI pass; merge/review pending |
 | P0.7 — N04 phone check | Owner GO/NO-GO or dated waiver required |
 | P0.8 — plan count generator | Implemented; five tests and CI count check pass |
 | P0.9 — signing Environment | Secret unavailable outside Environment test passed; required-reviewer/public-repository job waiting |

@@ -46,4 +46,4 @@ The P0.4 replacement is present in `.github/workflows/apply-update.yml`. It sepa
 
 ## M0 status
 
-A-01 approved/frozen 13 December 2026. Latest reviewed green main build is Build debug APK run #57 on `30ad7db`; all four configured jobs passed. P0.1 is recorded; P0.2/P0.3, P0.8, P0.10 and P0.11 have green CI evidence. P0.4's end-to-end workflow proof, P0.6 documentation closure, P0.7 phone result and P0.9 Environment approval remain outstanding. Do not begin P1 before SG-PRE passes.
+A-01 approved/frozen 13 December 2026. Latest reviewed green main build remains Build debug APK run #57 on `30ad7db`. P0.6 is implemented and its full CI suite passes on review branch `31cd483`; draft PR/merge into main is the next review step. P0.4's end-to-end updater workflow proof, P0.7 phone result and P0.9 Environment approval remain outstanding. Do not begin P1 before SG-PRE passes.

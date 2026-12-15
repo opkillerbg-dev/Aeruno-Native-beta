@@ -30,7 +30,7 @@ This handoff reflects the repository state reviewed on 15 December 2026. Always 
 | P0.3 | Pure-Kotlin `:domain` module and boundary test present |
 | P0.4 | Two-zone updater implemented; 18 adversarial tests pass; end-to-end workflow run still needed |
 | P0.5 | Debug, spike and step-writer APKs build; owner phone checks remain |
-| P0.6 | Documentation supersession and T-LGX-10 stale-document check in progress |
+| P0.6 | Documentation supersession and T-LGX-10 implemented; all four Build debug APK jobs pass on review branch `31cd483`; merge pending |
 | P0.7 | Owner N04 phone GO/NO-GO or dated waiver required |
 | P0.8 | Deterministic plan count generator; five tests and CI count check pass |
 | P0.9 | Environment secret-isolation check passed; required-reviewer/public-repository job is waiting |
@@ -67,8 +67,8 @@ Do not close SG-PRE from a green build alone. Its requirements are condition-by-
 
 ## Next work sequence
 
-1. Complete and verify P0.6, including the stale-document check and its evidence log.
-2. Reconcile P0.4's workflow-level preflight-to-apply evidence; its implementation and adversarial tests are present, but end-to-end workflow execution remains unverified.
+1. Review and merge the P0.6 draft PR after confirming the branch checks and file diff.
+2. Reconcile P0.4's workflow-level preflight-to-apply evidence; its implementation and adversarial tests pass, but end-to-end workflow execution remains unverified.
 3. Complete the owner-only P0.7 and P0.9 gates.
 4. Assemble the SG-PRE report with every condition and evidence link. Do not start P1 until it passes.
 5. After SG-PRE, follow the canonical task graph and build small vertical slices; do not treat a design prototype as implemented product functionality.
