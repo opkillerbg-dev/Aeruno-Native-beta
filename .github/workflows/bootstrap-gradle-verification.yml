@@ -1,0 +1,53 @@
+name: Bootstrap Gradle dependency verification (temporary)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'gradle/**'
+      - 'gradle/libs.versions.toml'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'app/build.gradle.kts'
+      - 'domain/build.gradle.kts'
+      - 'spikewriter/build.gradle.kts'
+      - '.github/workflows/bootstrap-gradle-verification.yml'
+permissions: {}
+jobs:
+  bootstrap:
+    name: Resolve dependencies and capture SHA-256 baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Generate verification metadata from the resolved build graph
+        run: ./gradlew --no-daemon --stacktrace --write-verification-metadata sha256 help
+      - name: Record bootstrap evidence
+        run: |
+          test -s gradle/verification-metadata.xml
+          {
+            echo "### Temporary dependency-verification bootstrap"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Command: ./gradlew --no-daemon --stacktrace --write-verification-metadata sha256 help"
+            echo "- Gradle wrapper version: 8.13 (from checked-in wrapper properties)"
+            echo "- Metadata checksum:"
+            sha256sum gradle/verification-metadata.xml
+            echo "- Component entries:"
+            grep -c '<component ' gradle/verification-metadata.xml || true
+            echo "- Artifact entries:"
+            grep -c '<artifact ' gradle/verification-metadata.xml || true
+            echo "- Generated values are NOT trusted until independently reviewed."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gradle-verification-bootstrap
+          path: gradle/verification-metadata.xml
+          if-no-files-found: error
