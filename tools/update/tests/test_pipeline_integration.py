@@ -95,7 +95,8 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
         self.assertEqual(written_manifest["build_status"], "green")
         self.assertTrue(self.zone1_manifest.read_text(encoding="utf-8").endswith("\n"))
         report_text = self.zone1_report.read_text(encoding="utf-8")
-        self.assertIn("\n\n**Result:** PASS\n\n", report_text)        self.assertTrue(self.zone1_manifest.is_file())
+        self.assertIn("\n\n**Result:** PASS\n\n", report_text)
+        self.assertTrue(self.zone1_manifest.is_file())
         self.assertTrue(self.zone1_report.is_file())
         self.assertIn("PASS", self.zone1_report.read_text(encoding="utf-8"))
         self.assertEqual(
