@@ -1,5 +1,7 @@
 name: Temporary dependency signature reconnaissance
 on:
+  push:
+    branches: [m0/p0.4-workflow-e2e-2026-12-15]
   workflow_dispatch:
 permissions: {}
 jobs:
