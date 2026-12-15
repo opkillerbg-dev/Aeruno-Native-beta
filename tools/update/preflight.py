@@ -259,6 +259,9 @@ def main() -> int:
         result = inspect_zip(Path(args.zip_path), Path(args.repo_root))
         result["source_commit"] = os.getenv("GITHUB_SHA", "local")
         result["build_run_id"] = os.getenv("GITHUB_RUN_ID", "local")
+        result["preflight_base_commit"] = os.getenv(
+            "AERUNO_PREFLIGHT_BASE_SHA", os.getenv("GITHUB_SHA", "local")
+        )
         if args.overlay_dir:
             stage_overlay(Path(args.repo_root), Path(args.overlay_dir), result, Path(args.zip_path))
         manifest_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
