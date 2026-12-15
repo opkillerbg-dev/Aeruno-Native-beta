@@ -287,7 +287,7 @@ Everything else in section 19 is either a default adopted when this plan is appr
 | 5 | v1.1 K stages (Beta, Release 1, cutover) vs four stages with AT and retirement | Section 16 |
 | 6 | v1.1 P10 single phase after M5 | P10a (before AT) and P10b (after AT); history-dependent work moved before AT |
 | 7 | v1.1 D17: run tests inside the privileged apply job; D18: token-based `.github/` by zip | Section 11: read-only preflight job, bytes-only apply job, workflows outside zips by default |
-| 8 | `AGENTS.md` Part 2 §3.3 "no repo secrets needed" §3.4 "mock data only. No GPS, steps, database, migration…" and §3.5 "one card at a time"; `START_HERE.md` "keep the temporary native app ID"; `AERUNO_HANDOFF/IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md:81` "DataStore is the proposal for settings" [V] | Superseded by dated notes in P0.6 (Part 2 LGX-01): signing secrets live only in an approval-gated environment; the build scope is this plan; portable settings are in Room (D23) |
+| 8 | `AGENTS.md` Part 2 still contained prototype-era restrictions on credentials, mock-only scope and one-card sequencing; `START_HERE.md` carried outdated prototype-identity wording; the Path A companion and architecture notes had to be aligned with D23 and the wider product scope [V] | P0.6 records the active rules: no credentials in source or update ZIPs; only the designated signing job may receive an Environment secret after owner approval; v1.2 governs product scope and task order; Room owns portable data/settings and DataStore is device-local (D23) |
 | 9 | `build.yml` hard-codes `com.aeruno.nativeprototype` | Per-build-type ID assertions (P0.4) |
 | 10 | v1.1 R1 scope counts not derived from the ledger | Section 17: counts derived by rule |
 | 11 | v1.1 GPS T2 mixed with T1 and depended on speed | Section 12: four independent measures T1 to T4 |
@@ -2039,7 +2039,7 @@ Part 1 sections 5–9 contain the integrated migration registers. The source fin
 
 | ID | Contract | Status |
 |---|---|---|
-| LGX-01 | **Stale documents (AUD-C1).** P0.6 supersedes, with dated notes, the rules that conflict with D23 to D26: `AGENTS.md` Part 2 section 3.3 ("No repo secrets needed"), 3.4 ("Mock data only. No GPS, steps, database, migration…") and 3.5; `START_HERE.md` ("Keep the temporary native app ID"); `AERUNO_HANDOFF/IMPLEMENTATION_PATH_A_PLAN_2026-11-23.md:81` ("DataStore is the proposal for settings"); and the matching lines of `AERUNO_HANDOFF/ARCHITECTURE_DECISIONS.md`. Secrets exist only in the approval-gated signing environment, never in source or untrusted jobs. `T-LGX-10` greps the repository for the superseded phrases outside a `historical/` folder | [I] |
+| LGX-01 | **Stale documents (AUD-C1).** P0.6 supersedes the earlier prototype-era guidance in `AGENTS.md` Part 2 sections 3.3–3.5, the identity wording in `START_HERE.md`, the Room/DataStore wording in the Path A companion, and any conflicting statements in the architecture notes. Current rules: no credentials in source or update ZIPs; only the designated signing job may receive an Environment secret after owner approval; v1.2 governs product scope and task order; Room owns portable data/settings and DataStore is device-local. `T-LGX-10` scans active repository documents for superseded instructions and ignores explicitly historical directories. | [I] |
 | LGX-02 | **AST census (AUD-C4).** `tools/census/legacy_census.mjs` (proposed; a prototype was run, see the results file) parses every JavaScript file and inline script under `LEG/web` with an ES parser, follows aliases of `PR` (the identifier, `window.PR`, `w.PR`, `root.PR`, `APP.prefs`, functions that return them such as `pref()`, and the object literal assigned to `prefs:`), plan-level aliases (`axPlan()`, `APP.plans[x]`), `localStorage` and its wrapper calls, and the `getSharedPreferences` names in Java. CI job `legacy-census-diff` fails when a written key or storage key is neither in the registry (K, UK, AL) nor in a reviewed allow-list. A regex over `PR.<key> =` is not a census | [I] |
 | LGX-03 | **Census results (AUD-C4) [S on the pinned snapshot].** Written `PR` keys outside the whitelist: `v2Liquid` (`ui/v2-liquid.js:244`), `v2LiquidP` (`:166`), `v2Rst` (`ui/v2-core.js:25`, `core/sheets-views.js:266`) become **UK07, UK08, UK09**. **`born` has a writer** (`pr.born = Date.now()` on a brand-new install, `core/sheets-views.js:266`; consumers `axQuiet()` at `:218`, `ui/help.js:18`, `ui/settings.js:119`): UK06's "no writer found [U]" is withdrawn. Older-location fallbacks `PR.schedMap` and `PR.workoutEdits` (deleted at load, `core/sheets-views.js:269`), `d.prefs.schedMap` (read by `doImport`) and `PR.routes` are notes on M07, M08 and K30, not new rows. The plan-level field `coach` (`features/coach.js:15`: `log`, `owned`, `last.undo`) is **not written by `pack()`** (which exports `plan`, `progress`, `schedMap`, `workoutEdits`, `routes`, `rsum`, `gen`): new **AL19**, Smart Week state (L6). localStorage keys missing from M26: `axHomeMore` (`ui/home.js`) AL20; `arya28v1` (old v1 store read once in `loadApp`) AL21; `axIcon` and `axIconMatch` (`features/appicon.js`) belong to AL07, which is **localStorage, not SharedPreferences**; `aryaApp2.bakts` and `.preimport` belong to AL17. **Register size:** K 40 + UK 9 + AL 21 = **70 rows**, generated from the registry and never typed (QA-12); every place that said "64" says "all K, UK and AL rows" | [S] census, [I] row proposals |
 | LGX-04 | **S-RECOV scope (AUD-C3).** S-RECOV inventories both stores: SharedPreferences (`arya_steps`, `arya_voice`, `arya_widget`, `arya_sync`) and the WebView profile (localStorage LevelDB holding the `aryaApp2` JSON with plans, `swaps` and `coach`, and `axLite`, `axSync`, `axWx`, `axTips`, `axHomeMore`, `axIcon*`; IndexedDB `aryafit-lib`, `features/library.js:13`). Whether `run-as` works is [U]: Legacy is built with `assembleDebug` [V `LEG/.github/workflows/build.yml`], so the installed APK is probably debuggable [I]. If it does not work, swaps and Smart Week state are read from Legacy's own screens and re-entered (a G-DISP choice). S-RECOV never writes to Legacy | [I] |
@@ -2619,7 +2619,7 @@ Each row is built, or dropped, only if the owner approves it ([OPEN], D7; D14 fo
 
 | ID | Condition |
 |---|---|
-| SG-PRE-01 | P0.1 to P0.6, P0.8, P0.10 and P0.11 done; P0.9 recorded (Environment works, or key custody falls back to option B) |
+| SG-PRE-01 | P0.1 to P0.8, P0.10 and P0.11 done, including P0.7 N04 owner GO/NO-GO or a dated owner waiver; P0.9 recorded (Environment works, or the approved Option B fallback is recorded) |
 | SG-PRE-02 | `unit` green on `main`; `deprecated-fit-guard` and the job-permission check green; `legacy-census-diff` green |
 | SG-PRE-03 | Build types exist; `AT_ALLOWED` is false outside `release` (`T-IDN-03`) |
 | SG-PRE-04 | Every phone build holds disposable data and shows "PRE-AT · TEST DATA" once the importer exists (ATR-02); no real export is imported before the production-ID build (P4.8) exists |
@@ -3216,11 +3216,13 @@ Do not delete the baseline risk rows that are not changed here. Add the above as
 
 ## 20.3 Immediate order after A-01
 
-1. Capture current repository commit and file-change baseline in P0.1.
-2. Complete P0.2–P0.4, P0.11 and required security preflight. Add/delete support remains a code/workflow task, not already implemented.
-3. Record N04 GO/NO-GO or owner waiver (P0.7). Do not infer it from CI.
-4. Complete count generation (P0.8) and the GitHub Environment approval-path checks (P0.9). If Option A tests fail, stop and report; Option B is a contingency, not an automatic fallback without recording the result.
-5. Complete P0.5 spikes needed to start owner device checks. Only then proceed to M1.
+A-01 is closed and the M0 baseline is in progress. Continue from the live repository checkpoint; do not replay completed tasks solely because this historical sequence lists them.
+
+1. Finish P0.6 active-document supersession and T-LGX-10 evidence.
+2. Reconcile P0.4 workflow-level preflight-to-apply evidence; its implementation and adversarial tests are present, but end-to-end workflow execution remains unverified.
+3. Complete P0.7 N04 owner phone GO/NO-GO or a dated waiver. Do not infer it from CI.
+4. Complete P0.9 Environment reviewer/public-repository tests. Option B is a contingency only if Option A fails and the fallback is explicitly recorded.
+5. Assemble the condition-by-condition SG-PRE evidence report. Proceed to P1 only after SG-PRE passes.
 
 ## 20.4 Owner long poles and dependencies
 
@@ -3680,12 +3682,12 @@ Owner: decides, approves, runs device protocols and PAT. Design partner (ChatGPT
 | GOV-03 | A change to architecture, safety, data integrity, authority model or critical path needs a dated plan revision and owner approval. |
 | GOV-04 | IDs (tasks, tests, requirements, decisions, ledger rows) are never renumbered or reused. |
 | GOV-05 | A gate condition changes only by revision; skipping one needs a written waiver (QA-06). Waivers never cover an open data-loss or double-count defect. |
-| GOV-06 | One card at a time; green CI before a card counts; log entry per card. |
+| GOV-06 | Work one canonical task per increment in dependency order; require green CI and a task log before marking it complete. |
 | GOV-07 | Any schema change ships with migration test and export-registry update in the same change. |
 | GOV-08 | A change to package ID, signing or app data needs explicit owner approval. |
 
-### 23.4 Proposed corrections GC-01–GC-17 (none approved)
-Sections 1–16 are **not edited**. Each GC is a proposal: until the owner answers it, the original text stands and the open finding stays open (EP-08, DEC-02). Class: **M** mechanical (no owner-controlled decision touched; may be applied at final integration), **E** engineering contract, gate or dependency (needs the owner's explicit YES), **O** touches an owner decision (needs the owner's explicit answer to that decision). Exact wording, consequences and alternatives: `SUPPORT/PART3_INTEGRATION_PATCH_LIST.md` (PL-xx). Status of every finding: `SUPPORT/PART3_CONSISTENCY_REPORT.md`.
+### 23.4 Correction register and final dispositions
+This section preserves the proposal history from the review process. It is not a statement that all corrections remain unapproved. The owner-approved dispositions and accepted wording are recorded in the dated 13 December decision record and the final status tables below. Class: **M** mechanical; **E** engineering contract, gate or dependency; **O** owner-controlled decision. The detailed proposal history remains in `SUPPORT/PART3_INTEGRATION_PATCH_LIST.md` (PL-xx), and the review findings remain in `SUPPORT/PART3_CONSISTENCY_REPORT.md`.
 
 | GC | CF | Class | Proposal (summary) | Patch |
 |---|---|---|---|---|
