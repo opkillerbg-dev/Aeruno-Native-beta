@@ -1,8 +1,8 @@
 # START HERE — AERUNO Native
 
-**Status updated:** 13 December 2026  
+**Status updated:** 15 December 2026  
 **Repository:** `opkillerbg-dev/Aeruno-Native-beta` · branch `main`  
-**P0.1 live main HEAD:** `90fbcbaadd3b06254a1031d8651a38e24822e8be`  
+**Last reviewed main HEAD before the P0.6 branch:** `30ad7db159ef05b13cf45f2e241e582d863ba02e`  
 **Canonical plan:** `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/MASTER_DEVELOPMENT_PLAN_v1.2_CANONICAL_REVIEW_DRAFT.md`
 
 ## Current status
@@ -13,10 +13,11 @@ The complete v1.2 plan was explicitly approved and frozen by the owner on 13 Dec
 
 ## Read first
 
-1. The canonical v1.2 review draft linked above.
-2. `docs/log/2026-12-13_stage1-documentation-closure.md` for the reconciliation log and remaining checks.
+1. The canonical v1.2 plan linked above.
+2. `docs/ENGINEERING_DECISION_LOG.md` for owner decisions and the live engineering checkpoint.
 3. `AGENTS.md` for repository safety and collaboration rules.
-4. `AERUNO_HANDOFF/PROTOTYPE_HISTORY.md` only when working on the bounded N04/S1 native quality checks.
+4. `docs/log/2026-12-15_P0.6-documentation-supersession.md` for the current documentation cleanup and evidence status.
+5. `AERUNO_HANDOFF/PROTOTYPE_HISTORY.md` only when working on N04/S1 native quality checks.
 
 The old section files 01–09 and `FINAL_INTEGRATION/` folder are retained for provenance and detailed diff review. They are subordinate to the canonical draft and its precedence rules.
 
@@ -41,8 +42,8 @@ A-01 is approved; M0 is authorized. P1 and later product implementation is not a
 
 ## Update workflow
 
-Upload one `update.zip` to the repository root. The baseline updater is being replaced under P0.4 by a read-only preflight and a separate bytes-only apply job. Until that replacement is verified, do not upload update ZIPs. Never include credentials, signing material, personal data, backups or Legacy source.
+The P0.4 replacement is present in `.github/workflows/apply-update.yml`. It separates read-only ZIP preflight from a privileged bytes-only apply job. The updater's adversarial tests pass, but the complete workflow-level apply path has not yet been exercised. Do not treat test-suite success as end-to-end updater proof. Never include credentials, signing material, personal data, backups or Legacy source in an update ZIP.
 
 ## M0 status
 
-A-01 approved/frozen 13 December 2026. P0.1 repository baseline captured. Remaining M0 tasks and owner-only evidence are tracked in `docs/log/` and the canonical v1.2 plan. Do not begin P1 before SG-PRE.
+A-01 approved/frozen 13 December 2026. Latest reviewed green main build remains Build debug APK run #57 on `30ad7db`. P0.6 is implemented and its full CI suite passes on review branch `31cd483`; draft PR/merge into main is the next review step. P0.4's end-to-end updater workflow proof, P0.7 phone result and P0.9 Environment approval remain outstanding. Do not begin P1 before SG-PRE passes.

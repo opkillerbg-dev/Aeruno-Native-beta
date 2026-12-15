@@ -5,7 +5,7 @@
 **Architecture:** Path A — Kotlin + Jetpack Compose (owner-selected 23 Nov 2026).  
 **Product scope:** private, single-user Android app.  
 **Code status:** Native prototype only; not feature-complete.  
-**Plan status:** v1.2 consolidated review draft; A-01 whole-plan approval remains open.
+**Plan status:** Master Development Plan v1.2 approved/frozen (A-01, 13 December 2026). M0 is in progress; P1 remains blocked until SG-PRE passes.
 
 ## Canonical development plan
 
@@ -25,7 +25,7 @@ GitHub Actions builds the debug APK through **Build debug APK**. A green run con
 
 ## Repository updates
 
-The **Apply update** workflow expects one root-level `update.zip` with exact repository-relative paths and no enclosing folder. `.github/` entries are skipped and must be applied separately by the owner. Review every ZIP before upload. The Legacy reference folder is read-only and must never be included.
+The **Apply update** workflow has two zones: read-only preflight validates the ZIP and, when needed, builds a disposable candidate; a separate privileged job applies only manifest-approved bytes. ZIP contents are never executed. Protected paths (including `.github/`, updater/security tooling, Legacy reference files and key-like files) are rejected; do not include them in `update.zip`. The full workflow-level preflight-to-apply path remains to be exercised under P0.4, so unit tests are not end-to-end workflow proof.
 
 ## Safety and identity boundaries
 
