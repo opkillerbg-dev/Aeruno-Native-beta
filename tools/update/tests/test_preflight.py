@@ -143,7 +143,7 @@ class PreflightTests(unittest.TestCase):
         mp.write_text(json.dumps(manifest), encoding="utf-8")
         self.make_zip([("keep.txt", b"tampered")])
         with self.assertRaisesRegex(preflight.Reject, "manifest mismatch"):
-            apply_tool.apply(self.zip_path, mp, self.root, "main")
+            self.apply_on_main(self.zip_path, mp, self.root)
         self.assertEqual((self.root / "keep.txt").read_text(), "old")
 
     def test_apply_refuses_non_main(self):
@@ -155,7 +155,7 @@ class PreflightTests(unittest.TestCase):
         os.environ["GITHUB_REF_NAME"] = "feature/test"
         try:
             with self.assertRaisesRegex(preflight.Reject, "only on main"):
-                self.apply_on_main(self.zip_path, mp, self.root)
+                apply_tool.apply(self.zip_path, mp, self.root, "main")
         finally:
             if old is None: os.environ.pop("GITHUB_REF_NAME", None)
             else: os.environ["GITHUB_REF_NAME"] = old
