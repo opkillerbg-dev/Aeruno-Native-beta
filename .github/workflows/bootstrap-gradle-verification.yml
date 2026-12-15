@@ -28,6 +28,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          cache-disabled: true
       - name: Generate verification metadata from the resolved build graph
         run: ./gradlew --no-daemon --stacktrace --write-verification-metadata sha256 help
       - name: Record bootstrap evidence
@@ -38,6 +40,7 @@ jobs:
             echo "- Commit: $GITHUB_SHA"
             echo "- Command: ./gradlew --no-daemon --stacktrace --write-verification-metadata sha256 help"
             echo "- Gradle wrapper version: 8.13 (from checked-in wrapper properties)"
+            echo "- Gradle dependency cache: disabled for this clean baseline capture"
             echo "- Metadata checksum:"
             sha256sum gradle/verification-metadata.xml
             echo "- Component entries:"
