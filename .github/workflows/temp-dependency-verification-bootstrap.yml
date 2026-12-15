@@ -11,8 +11,6 @@ jobs:
     timeout-minutes: 55
     permissions:
       contents: read
-    env:
-      GRADLE_USER_HOME: ${{ runner.temp }}/aeruno-gradle-home
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -35,6 +33,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
+          export GRADLE_USER_HOME="$RUNNER_TEMP/aeruno-gradle-home"
           OUT="$RUNNER_TEMP/dependency-verification-bootstrap"
           mkdir -p "$OUT" "$GRADLE_USER_HOME"
           : > "$OUT/tasks.tsv"
@@ -58,7 +57,6 @@ jobs:
             fi
           }
 
-          # Resolve plugin/buildscript dependencies and all app/runtime variants.
           run_gradle root-help help
           run_gradle root-build-environment buildEnvironment
           run_gradle app-build-environment :app:buildEnvironment
@@ -76,11 +74,9 @@ jobs:
           run_gradle domain-test-runtime-report :domain:dependencies --configuration testRuntimeClasspath
           run_gradle domain-test-compile-report :domain:dependencies --configuration testCompileClasspath
 
-          # Resolve the exact tests and APK variants exercised by the normal CI workflow.
           run_gradle unit-tests :app:testDebugUnitTest :domain:test
           run_gradle apk-variants :app:assembleDebug :app:assembleSpike :app:assembleRelease :spikewriter:assembleDebug
 
-          # Verify the completed candidate without bootstrap mode, then test unknown dependencies.
           if [ -s gradle/verification-metadata.xml ]; then
             if ./gradlew --no-daemon --console=plain --stacktrace \
               :app:testDebugUnitTest :domain:test \
