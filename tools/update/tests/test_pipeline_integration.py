@@ -1,0 +1,254 @@
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+PREFLIGHT = ROOT / "tools" / "update" / "preflight.py"
+APPLY = ROOT / "tools" / "update" / "apply.py"
+WORKFLOW = ROOT / ".github" / "workflows" / "apply-update.yml"
+
+SOURCE_SHA = "a" * 40
+RUN_ID = "987654321"
+PAYLOAD_PATH = "p0_4_probe/marker.txt"
+SCRIPT_PATH = "p0_4_probe/payload.py"
+SCRIPT_BODY = (
+    "from pathlib import Path\n"
+    "Path('ZONE2_SCRIPT_EXECUTED.txt').write_text('unexpected')\n"
+)
+
+
+class PipelineHandoffIntegrationTests(unittest.TestCase):
+    """Exercise the real preflight/apply CLIs across two isolated workspaces."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.base = Path(self.temp.name)
+        self.zone1 = self.base / "zone1"
+        self.zone2 = self.base / "zone2"
+        self.zone1_repo = self.zone1 / "repo"
+        self.zone2_repo = self.zone2 / "repo"
+        self.zone1_repo.mkdir(parents=True)
+        self.zone2_repo.mkdir(parents=True)
+        for repo in (self.zone1_repo, self.zone2_repo):
+            (repo / "README.md").write_text("unchanged baseline\n", encoding="utf-8")
+
+        self.zone1_zip = self.zone1 / "update.zip"
+        with zipfile.ZipFile(self.zone1_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(PAYLOAD_PATH, "validated bytes from zone 1\n")
+            zf.writestr(SCRIPT_PATH, SCRIPT_BODY)
+
+        self.zone1_manifest = self.zone1 / "manifest.json"
+        self.zone1_report = self.zone1 / "preflight-report.md"
+        self.candidate = self.zone1 / "candidate"
+
+        env = os.environ.copy()
+        env.update({
+            "GITHUB_SHA": SOURCE_SHA,
+            "GITHUB_RUN_ID": RUN_ID,
+            "GITHUB_REF_NAME": "main",
+        })
+        result = subprocess.run(
+            [
+                sys.executable, str(PREFLIGHT),
+                "--zip", str(self.zone1_zip),
+                "--repo-root", str(self.zone1_repo),
+                "--manifest", str(self.zone1_manifest),
+                "--report", str(self.zone1_report),
+                "--overlay-dir", str(self.candidate),
+            ],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(self.zone1_manifest.is_file())
+        self.assertTrue(self.zone1_report.is_file())
+        self.assertIn("PASS", self.zone1_report.read_text(encoding="utf-8"))
+        self.assertEqual(
+            (self.candidate / PAYLOAD_PATH).read_text(encoding="utf-8"),
+            "validated bytes from zone 1\n",
+        )
+
+        # Model the Zone 1 upload / Zone 2 download boundary: Zone 2 gets only
+        # the ZIP and manifest, not the candidate checkout or its working tree.
+        self.zone2_artifacts = self.zone2 / "downloaded-artifact"
+        self.zone2_artifacts.mkdir()
+        self.zone2_zip = self.zone2_artifacts / "update.zip"
+        self.zone2_manifest = self.zone2_artifacts / "manifest.json"
+        shutil.copy2(self.zone1_zip, self.zone2_zip)
+        shutil.copy2(self.zone1_manifest, self.zone2_manifest)
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def zone2_env(self, ref_name: str = "main") -> dict[str, str]:
+        env = os.environ.copy()
+        env.update({
+            "GITHUB_REF_NAME": ref_name,
+            "GITHUB_SHA": SOURCE_SHA,
+            "GITHUB_RUN_ID": RUN_ID,
+        })
+        # GH_TOKEN is deliberately not supplied. This test exercises the
+        # trusted bytes-only script, not the workflow's Git push step.
+        env.pop("GH_TOKEN", None)
+        return env
+
+    def run_apply(self, *, ref_name: str = "main") -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                sys.executable, str(APPLY),
+                "--zip", str(self.zone2_zip),
+                "--manifest", str(self.zone2_manifest),
+                "--repo-root", str(self.zone2_repo),
+                "--expected-branch", "main",
+                "--output", str(self.zone2 / "apply-summary.txt"),
+            ],
+            cwd=ROOT,
+            env=self.zone2_env(ref_name),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+
+    @staticmethod
+    def snapshot(root: Path) -> dict[str, bytes]:
+        return {
+            path.relative_to(root).as_posix(): path.read_bytes()
+            for path in sorted(root.rglob("*"))
+            if path.is_file()
+        }
+
+    def test_zone1_preflight_artifact_handoff_zone2_apply_is_bytes_only(self) -> None:
+        manifest = json.loads(self.zone2_manifest.read_text(encoding="utf-8"))
+        self.assertEqual(manifest["source_commit"], SOURCE_SHA)
+        self.assertEqual(manifest["build_run_id"], RUN_ID)
+        self.assertEqual(manifest["build_status"], "not_required")
+        self.assertEqual(manifest["file_count"], 2)
+
+        before = self.snapshot(self.zone2_repo)
+        result = self.run_apply()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("APPLIED 2 validated paths", result.stdout)
+        self.assertEqual(
+            (self.zone2_repo / PAYLOAD_PATH).read_text(encoding="utf-8"),
+            "validated bytes from zone 1\n",
+        )
+        self.assertEqual(
+            (self.zone2_repo / SCRIPT_PATH).read_text(encoding="utf-8"),
+            SCRIPT_BODY,
+        )
+        self.assertFalse((self.zone2_repo / "ZONE2_SCRIPT_EXECUTED.txt").exists())
+        self.assertEqual(
+            (self.zone2_repo / "README.md").read_bytes(),
+            before["README.md"],
+        )
+        summary = (self.zone2 / "apply-summary.txt").read_text(encoding="utf-8")
+        self.assertIn("Applied by bytes only; no ZIP content executed.", summary)
+        self.assertEqual(
+            set(self.snapshot(self.zone2_repo)),
+            {"README.md", PAYLOAD_PATH, SCRIPT_PATH},
+        )
+
+    def test_zone2_rejects_manifest_tampering_without_repository_changes(self) -> None:
+        manifest = json.loads(self.zone2_manifest.read_text(encoding="utf-8"))
+        manifest["files"][0]["sha256"] = "0" * 64
+        self.zone2_manifest.write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        before = self.snapshot(self.zone2_repo)
+        result = self.run_apply()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("manifest mismatch", result.stderr)
+        self.assertEqual(self.snapshot(self.zone2_repo), before)
+
+    def test_zone2_refuses_non_main_before_repository_changes(self) -> None:
+        before = self.snapshot(self.zone2_repo)
+        result = self.run_apply(ref_name="m0/p0.4-probe")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("apply allowed only on main", result.stderr)
+        self.assertEqual(self.snapshot(self.zone2_repo), before)
+
+
+class ApplyWorkflowContractTests(unittest.TestCase):
+    """Check that the workflow connects the reviewed zones as intended."""
+
+    def test_apply_workflow_is_main_gated_and_artifact_names_match(self) -> None:
+        workflow = yaml.load(WORKFLOW.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+
+        self.assertEqual(workflow["permissions"], {})
+        self.assertEqual(workflow["concurrency"]["group"], "apply-update-main")
+        self.assertEqual(workflow["concurrency"]["cancel-in-progress"].lower(), "false")
+
+        triggers = workflow["on"]
+        self.assertIn("workflow_dispatch", triggers)
+        self.assertEqual(triggers["push"]["branches"], ["main"])
+        self.assertEqual(triggers["push"]["paths"], ["update.zip"])
+
+        jobs = workflow["jobs"]
+        preflight = jobs["preflight"]
+        apply = jobs["apply"]
+        self.assertEqual(preflight["if"], "github.ref == 'refs/heads/main'")
+        self.assertEqual(preflight["permissions"], {"contents": "read"})
+        self.assertEqual(apply["needs"], "preflight")
+        self.assertIn("github.ref == 'refs/heads/main'", apply["if"])
+        self.assertIn("needs.preflight.result == 'success'", apply["if"])
+        self.assertEqual(
+            apply["permissions"],
+            {"contents": "write", "actions": "write"},
+        )
+
+        uploads = [
+            step for step in preflight["steps"]
+            if step.get("uses", "").startswith("actions/upload-artifact@")
+        ]
+        downloads = [
+            step for step in apply["steps"]
+            if step.get("uses", "").startswith("actions/download-artifact@")
+        ]
+        self.assertEqual(len(uploads), 1)
+        self.assertEqual(len(downloads), 1)
+        artifact_name = "update-preflight-${{ github.run_id }}"
+        self.assertEqual(uploads[0]["with"]["name"], artifact_name)
+        self.assertEqual(downloads[0]["with"]["name"], artifact_name)
+
+        checkouts = [
+            step for job in jobs.values() for step in job["steps"]
+            if step.get("uses", "").startswith("actions/checkout@")
+        ]
+        self.assertEqual(len(checkouts), 2)
+        for step in checkouts:
+            self.assertEqual(step["with"]["persist-credentials"].lower(), "false")
+            pin = step["uses"].split("@", 1)[1].split()[0]
+            self.assertRegex(pin, r"^[0-9a-f]{40}$")
+
+        preflight_commands = "\n".join(
+            step.get("run", "") for step in preflight["steps"]
+        )
+        self.assertIn("python tools/update/preflight.py", preflight_commands)
+        self.assertIn("--overlay-dir", preflight_commands)
+        self.assertIn("python -m unittest discover -s tools/update/tests", preflight_commands)
+
+        apply_commands = "\n".join(
+            step.get("run", "") for step in apply["steps"]
+        )
+        self.assertIn("python tools/update/apply.py", apply_commands)
+        self.assertIn("git push origin HEAD:main", apply_commands)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
