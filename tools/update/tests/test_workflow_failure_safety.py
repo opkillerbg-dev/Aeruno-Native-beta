@@ -5,17 +5,21 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools" / "update"))
+from record_preflight_failure import record_failure
+
 PREFLIGHT = ROOT / "tools" / "update" / "preflight.py"
 WORKFLOW = ROOT / ".github" / "workflows" / "apply-update.yml"
 
 
 class PreflightFailureReportingTests(unittest.TestCase):
-    """Prove a failed validation leaves a report and exits before apply."""
+    """Prove candidate-check failure is visible and leaves the update input intact."""
 
     def test_invalid_zip_writes_failure_report_and_no_success_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -59,10 +63,54 @@ class PreflightFailureReportingTests(unittest.TestCase):
             self.assertIn("**Result:** FAIL", report_text)
             self.assertIn("not a valid ZIP", report_text)
             self.assertFalse((root / "candidate").exists(), "failed input must not stage a candidate")
-            self.assertEqual(
-                (repo / "README.md").read_text(encoding="utf-8"),
-                "baseline\n",
+            self.assertEqual((repo / "README.md").read_text(encoding="utf-8"), "baseline\n")
+
+    def test_candidate_check_failure_is_annotated_and_update_zip_is_retained(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            repo = root / "repo"
+            repo.mkdir()
+            (repo / "README.md").write_text("baseline\n", encoding="utf-8")
+            update_zip = root / "update.zip"
+            with zipfile.ZipFile(update_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("safe-probe.txt", "valid update bytes")
+            manifest = root / "manifest.json"
+            report = root / "preflight-report.md"
+            env = os.environ.copy()
+            env.update({
+                "GITHUB_SHA": "a" * 40,
+                "GITHUB_RUN_ID": "987654321",
+                "GITHUB_REF_NAME": "main",
+            })
+
+            preflight = subprocess.run(
+                [
+                    sys.executable, str(PREFLIGHT),
+                    "--zip", str(update_zip),
+                    "--repo-root", str(repo),
+                    "--manifest", str(manifest),
+                    "--report", str(report),
+                    "--overlay-dir", str(root / "candidate"),
+                ],
+                cwd=ROOT, env=env, capture_output=True, text=True, timeout=30, check=False,
             )
+            self.assertEqual(preflight.returncode, 0, preflight.stdout + preflight.stderr)
+            self.assertIn("**Result:** PASS", report.read_text(encoding="utf-8"))
+
+            # Model a candidate test/build step failing after ZIP validation.
+            failed_check = subprocess.run(
+                [sys.executable, "-c", "raise SystemExit('intentional candidate-check failure')"],
+                cwd=ROOT, capture_output=True, text=True, timeout=30, check=False,
+            )
+            self.assertNotEqual(failed_check.returncode, 0)
+
+            record_failure(report)
+            report_text = report.read_text(encoding="utf-8")
+            self.assertIn("**Result:** PASS", report_text)
+            self.assertIn("**Candidate checks:** FAIL", report_text)
+            self.assertIn("See the failed GitHub Actions step", report_text)
+            self.assertTrue(update_zip.is_file(), "Zone 1 must not remove update.zip")
+            self.assertEqual(zipfile.is_zipfile(update_zip), True)
 
 
 class ApplyWorkflowFailureContractTests(unittest.TestCase):
@@ -81,11 +129,17 @@ class ApplyWorkflowFailureContractTests(unittest.TestCase):
         self.assertIn("needs.preflight.result == 'success'", condition)
         self.assertNotIn("always()", condition)
 
-    def test_failure_report_and_available_inputs_are_staged_even_after_failure(self) -> None:
+    def test_failure_is_annotated_before_always_upload_steps(self) -> None:
         steps = self.preflight["steps"]
+        annotate = next(step for step in steps if step.get("name") == "Record preflight failure for artifact")
         stage = next(step for step in steps if step.get("name") == "Stage preflight artifacts")
         upload = next(step for step in steps if step.get("name") == "Upload Zone 1 report, manifest and ZIP")
+        mark_green = next(step for step in steps if step.get("name") == "Mark preflight build green")
 
+        self.assertEqual(annotate["if"], "failure()")
+        self.assertIn("record_preflight_failure.py", annotate["run"])
+        self.assertLess(steps.index(mark_green), steps.index(annotate))
+        self.assertLess(steps.index(annotate), steps.index(stage))
         self.assertEqual(stage["if"], "always()")
         self.assertEqual(upload["if"], "always()")
         self.assertIn("manifest.json", stage["run"])
@@ -96,12 +150,12 @@ class ApplyWorkflowFailureContractTests(unittest.TestCase):
         self.assertIn("update-preflight-${{ github.run_id }}", upload["with"]["name"])
         self.assertEqual(upload["with"]["if-no-files-found"], "warn")
 
+        zone1_commands = "\n".join(step.get("run", "") for step in steps)
+        self.assertNotIn("git rm -q update.zip", zone1_commands)
+
     def test_privileged_permissions_are_not_granted_to_zone1(self) -> None:
         self.assertEqual(self.preflight["permissions"], {"contents": "read"})
-        self.assertEqual(
-            self.apply["permissions"],
-            {"contents": "write", "actions": "write"},
-        )
+        self.assertEqual(self.apply["permissions"], {"contents": "write", "actions": "write"})
 
 
 class ApplyWorkflowConcurrencyContractTests(unittest.TestCase):
@@ -116,10 +170,9 @@ class ApplyWorkflowConcurrencyContractTests(unittest.TestCase):
         self.assertNotIn("concurrency", workflow["jobs"]["preflight"])
         self.assertNotIn("concurrency", workflow["jobs"]["apply"])
 
-        # GitHub's default queue policy is single: one run can execute and one
-        # can be pending; a newer pending run replaces the older pending run.
-        # This confirms mutual exclusion, but it does not prove that every
-        # overlapping upload is retained. Keep live main testing out of scope.
+        # GitHub's default queue policy is single: one run can be pending and
+        # a newer pending run replaces the older pending run. This confirms
+        # mutual exclusion, not guaranteed retention of every overlapping upload.
 
 
 if __name__ == "__main__":

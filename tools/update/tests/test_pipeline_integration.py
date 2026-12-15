@@ -342,6 +342,42 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
         self.assertIn("protected path", applied.stderr)
         self.assertEqual(self.snapshot(self.zone2_repo), before)
 
+
+    def test_zone2_rechecks_all_tci10_protected_paths_for_adds_and_deletions(self) -> None:
+        """Zone 2 must independently reject protected additions and DELETE.txt targets."""
+        protected_paths = [
+            "AERUNO_HANDOFF/LEGACY-REFERENCE/t_ci10_probe.txt",
+            "TOOLS/UPDATE/t_ci10_probe.py",
+            ".GITHUB/workflows/t_ci10_probe.yml",
+        ]
+        for operation in ("add", "delete"):
+            for protected_path in protected_paths:
+                with self.subTest(operation=operation, protected_path=protected_path):
+                    zip_path = self.zone1 / "t-ci10-matrix.zip"
+                    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                        if operation == "add":
+                            zf.writestr(protected_path, "must never be applied")
+                        else:
+                            zf.writestr("DELETE.txt", protected_path + "\n")
+
+                    self.zone2_zip = self.zone2_artifacts / "t-ci10-matrix.zip"
+                    self.zone2_manifest = self.zone2_artifacts / "t-ci10-matrix-manifest.json"
+                    shutil.copy2(zip_path, self.zone2_zip)
+                    self.zone2_manifest.write_text(
+                        json.dumps({
+                            "source_commit": SOURCE_SHA,
+                            "build_run_id": RUN_ID,
+                            "build_status": "not_required",
+                        }, indent=2, sort_keys=True) + "\n",
+                        encoding="utf-8",
+                    )
+
+                    before = self.snapshot(self.zone2_repo)
+                    result = self.run_apply()
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn("protected path", result.stderr)
+                    self.assertEqual(self.snapshot(self.zone2_repo), before)
+
 class ApplyWorkflowContractTests(unittest.TestCase):
     """Check that the workflow connects the reviewed zones as intended."""
 

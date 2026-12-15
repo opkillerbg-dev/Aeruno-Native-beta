@@ -78,6 +78,9 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace assembleDebug
       - name: Mark preflight build green
         run: python tools/update/preflight.py --manifest "$RUNNER_TEMP/update-preflight/manifest.json" --mark-build-green
+      - name: Record preflight failure for artifact
+        if: failure()
+        run: python tools/update/record_preflight_failure.py --report "$RUNNER_TEMP/update-preflight/preflight-report.md"
       - name: Stage preflight artifacts
         if: always()
         shell: bash

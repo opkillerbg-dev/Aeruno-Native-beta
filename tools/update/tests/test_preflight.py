@@ -160,4 +160,21 @@ class PreflightTests(unittest.TestCase):
             if old is None: os.environ.pop("GITHUB_REF_NAME", None)
             else: os.environ["GITHUB_REF_NAME"] = old
 
+
+    def test_t_ci_10_add_and_delete_matrix_rejects_every_protected_root(self):
+        protected_paths = [
+            "AERUNO_HANDOFF/LEGACY-REFERENCE/probe.txt",
+            "TOOLS/UPDATE/probe.py",
+            ".GITHUB/workflows/probe.yml",
+        ]
+        for operation in ("add", "delete"):
+            for path in protected_paths:
+                with self.subTest(operation=operation, path=path):
+                    entries = (
+                        [(path, b"must be rejected")]
+                        if operation == "add"
+                        else [("DELETE.txt", (path + "\n").encode("utf-8"))]
+                    )
+                    self.reject(entries, "protected path")
+
 if __name__ == "__main__": unittest.main(verbosity=2)
