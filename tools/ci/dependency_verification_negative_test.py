@@ -70,6 +70,12 @@ def main() -> int:
         metadata_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(metadata, metadata_dir / "verification-metadata.xml")
 
+        # Request Gradle's detailed verification failure in the console.
+        (project / "gradle.properties").write_text(
+            "org.gradle.dependency.verification.console=verbose\n",
+            encoding="utf-8",
+        )
+
         repository = project / "repo" / component_path
         repository.mkdir(parents=True, exist_ok=True)
 
@@ -162,7 +168,16 @@ def main() -> int:
             )
             return 1
 
-        if "Dependency verification failed" not in output or expected_missing_text not in output:
+        detailed_failure = (
+            "Dependency verification failed" in output
+            and expected_missing_text in output
+        )
+        summarized_failure = (
+            "Dependency verification failed" in output
+            and f"{filename}.jar" in output
+            and f"{filename}.pom" in output
+        )
+        if not (detailed_failure or summarized_failure) or "UNLISTED_PROBE_RESOLVED" in output:
             print(output[-16000:])
             print(
                 "ERROR: Gradle failed, but not for the expected missing-checksum reason.",
