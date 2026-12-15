@@ -135,6 +135,8 @@ def inspect_zip(zip_path: Path, repo_root: Path) -> dict:
         for info in infos:
             raw = info.filename
             rel = safe_path(raw, allow_directory=info.is_dir())
+            if rel.casefold() == "update.zip" or rel.casefold().startswith("update.zip/"):
+                raise Reject(f"reserved workflow input path: {rel}")
             if info.is_dir():
                 reason = protected_reason(rel + "/")
                 if reason:
@@ -253,23 +255,26 @@ def main() -> int:
     if args.mark_build_green:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
         data["build_status"] = "green"
-        manifest_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         return 0
     try:
         result = inspect_zip(Path(args.zip_path), Path(args.repo_root))
         result["source_commit"] = os.getenv("GITHUB_SHA", "local")
         result["build_run_id"] = os.getenv("GITHUB_RUN_ID", "local")
+        result["preflight_base_commit"] = os.getenv(
+            "AERUNO_PREFLIGHT_BASE_SHA", os.getenv("GITHUB_SHA", "local")
+        )
         if args.overlay_dir:
             stage_overlay(Path(args.repo_root), Path(args.overlay_dir), result, Path(args.zip_path))
-        manifest_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
-        report_path.write_text("# Update ZIP preflight\\n\\n**Result:** PASS\\n\\n" +
-            f"- Files: {result['file_count']}\\n- Expanded bytes: {result['expanded_bytes']} / {MAX_EXPANDED}\\n" +
-            f"- Deletions: {len(result['deletions'])}\\n- BUILD-AFFECTING: {str(result['build_affecting']).upper()}\\n" +
-            f"- Build required for deletions: {result['deletion_needs_build']}\\n- Build status: {result['build_status']}\\n" +
-            f"- ZIP SHA-256: `{result['zip_sha256']}`\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        report_path.write_text("# Update ZIP preflight\n\n**Result:** PASS\n\n" +
+            f"- Files: {result['file_count']}\n- Expanded bytes: {result['expanded_bytes']} / {MAX_EXPANDED}\n" +
+            f"- Deletions: {len(result['deletions'])}\n- BUILD-AFFECTING: {str(result['build_affecting']).upper()}\n" +
+            f"- Build required for deletions: {result['deletion_needs_build']}\n- Build status: {result['build_status']}\n" +
+            f"- ZIP SHA-256: `{result['zip_sha256']}`\n", encoding="utf-8")
         return 0
     except Exception as e:
-        report_path.write_text(f"# Update ZIP preflight\\n\\n**Result:** FAIL\\n\\n`{type(e).__name__}: {e}`\\n", encoding="utf-8")
+        report_path.write_text(f"# Update ZIP preflight\n\n**Result:** FAIL\n\n`{type(e).__name__}: {e}`\n", encoding="utf-8")
         print(f"PRE-FLIGHT REJECTED: {e}", file=sys.stderr)
         return 2
 

@@ -21,7 +21,7 @@ def apply(zip_path: Path, manifest_path: Path, repo_root: Path, expected_branch:
     for key in ("zip_sha256", "files", "deletions", "file_count", "expanded_bytes", "build_affecting", "deletion_needs_build"):
         if manifest.get(key) != fresh.get(key):
             raise Reject(f"preflight manifest mismatch for {key}")
-    if fresh["deletion_needs_build"] and fresh.get("build_status") != "green":
+    if fresh["deletion_needs_build"] and manifest.get("build_status") != "green":
         raise Reject("deletions under app/, domain/ or gradle/ require a green candidate build")
     if fresh["build_affecting"] and manifest.get("build_status") != "green":
         raise Reject("BUILD-AFFECTING update lacks successful preflight build evidence")
@@ -67,7 +67,7 @@ def main() -> int:
     args=ap.parse_args()
     try:
         paths=apply(Path(args.zip),Path(args.manifest),Path(args.repo_root),args.expected_branch)
-        Path(args.output).write_text("Applied by bytes only; no ZIP content executed.\\n"+"\\n".join(paths)+"\\n",encoding="utf-8")
+        Path(args.output).write_text("Applied by bytes only; no ZIP content executed.\n"+"\n".join(paths)+"\n",encoding="utf-8")
         print(f"APPLIED {len(paths)} validated paths")
         return 0
     except Exception as e:

@@ -37,6 +37,14 @@ jobs:
         run: python tools/plan/generate_counts.py --check --generator-sha "$GITHUB_SHA"
       - name: Run unit tests and domain boundary guard
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :domain:test
+      - name: Verify dependency verification rejects an unlisted checksum (T-CI-11)
+        if: ${{ hashFiles('gradle/verification-metadata.xml') != '' }}
+        run: python tools/ci/dependency_verification_negative_test.py --gradle ./gradlew --verification-metadata gradle/verification-metadata.xml
+      - name: Report dependency verification baseline is not configured (T-CI-11)
+        if: ${{ hashFiles('gradle/verification-metadata.xml') == '' }}
+        run: |
+          echo "::notice::gradle/verification-metadata.xml is not present; T-CI-11 dependency verification remains open."
+          echo "- Dependency verification baseline: not configured; T-CI-11 remains open." >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: Debug APK

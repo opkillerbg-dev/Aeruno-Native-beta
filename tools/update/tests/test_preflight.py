@@ -32,6 +32,20 @@ class PreflightTests(unittest.TestCase):
         manifest["build_run_id"] = os.getenv("GITHUB_RUN_ID", "local")
         return manifest
 
+    def apply_on_main(self, zip_path, manifest_path, repo_root):
+        # The function under test deliberately refuses non-main refs. Unit tests
+        # should simulate the main ref for positive apply cases even when CI runs
+        # on a feature branch. The dedicated refusal test below covers other refs.
+        previous_ref = os.environ.get("GITHUB_REF_NAME")
+        os.environ["GITHUB_REF_NAME"] = "main"
+        try:
+            return apply_tool.apply(zip_path, manifest_path, repo_root, "main")
+        finally:
+            if previous_ref is None:
+                os.environ.pop("GITHUB_REF_NAME", None)
+            else:
+                os.environ["GITHUB_REF_NAME"] = previous_ref
+
     def reject(self, entries, text=None):
         self.make_zip(entries)
         with self.assertRaises(preflight.Reject) as cm:
@@ -117,7 +131,7 @@ class PreflightTests(unittest.TestCase):
         manifest["build_status"] = "not_required"
         mp = Path(self.tmp.name) / "manifest.json"
         mp.write_text(json.dumps(manifest), encoding="utf-8")
-        changed = apply_tool.apply(self.zip_path, mp, self.root, "main")
+        changed = self.apply_on_main(self.zip_path, mp, self.root)
         self.assertIn("pwn.py", changed)
         self.assertEqual((self.root / "data.txt").read_text(), "new-data")
         self.assertFalse((self.root / "EXECUTED").exists())
@@ -129,7 +143,7 @@ class PreflightTests(unittest.TestCase):
         mp.write_text(json.dumps(manifest), encoding="utf-8")
         self.make_zip([("keep.txt", b"tampered")])
         with self.assertRaisesRegex(preflight.Reject, "manifest mismatch"):
-            apply_tool.apply(self.zip_path, mp, self.root, "main")
+            self.apply_on_main(self.zip_path, mp, self.root)
         self.assertEqual((self.root / "keep.txt").read_text(), "old")
 
     def test_apply_refuses_non_main(self):
@@ -145,5 +159,32 @@ class PreflightTests(unittest.TestCase):
         finally:
             if old is None: os.environ.pop("GITHUB_REF_NAME", None)
             else: os.environ["GITHUB_REF_NAME"] = old
+
+
+    def test_t_ci_10_add_change_and_delete_matrix_rejects_every_protected_root(self):
+        protected_paths = [
+            ("AERUNO_HANDOFF/LEGACY-REFERENCE/probe.txt",
+             "AERUNO_HANDOFF/legacy-reference/probe.txt"),
+            ("TOOLS/UPDATE/probe.py", "tools/update/probe.py"),
+            (".GITHUB/workflows/probe.yml", ".github/workflows/probe.yml"),
+        ]
+        for operation in ("add", "change", "delete"):
+            for add_path, change_path in protected_paths:
+                with self.subTest(operation=operation, path=change_path):
+                    if operation == "change":
+                        target = self.root / change_path
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_text("original protected content", encoding="utf-8")
+                        entries = [(change_path, b"must not overwrite protected content")]
+                    elif operation == "add":
+                        entries = [(add_path, b"must be rejected")]
+                    else:
+                        entries = [("DELETE.txt", (add_path + "\n").encode("utf-8"))]
+                    self.reject(entries, "protected path")
+
+
+    def test_rejects_update_zip_as_a_payload_or_directory(self):
+        self.reject([("update.zip", b"replacement control archive")], "reserved workflow input")
+        self.reject([("update.zip/child.txt", b"control path collision")], "reserved workflow input")
 
 if __name__ == "__main__": unittest.main(verbosity=2)
