@@ -10,6 +10,7 @@ on:
       - 'app/build.gradle.kts'
       - 'domain/build.gradle.kts'
       - 'spikewriter/build.gradle.kts'
+      - 'tools/ci/dependency_verification_negative_test.py'
       - '.github/workflows/bootstrap-gradle-verification.yml'
 permissions: {}
 jobs:
@@ -32,6 +33,8 @@ jobs:
           cache-disabled: true
       - name: Generate verification metadata from the resolved build graph
         run: ./gradlew --no-daemon --stacktrace --write-verification-metadata sha256 help
+      - name: Prove an unlisted dependency is blocked
+        run: python tools/ci/dependency_verification_negative_test.py --gradle ./gradlew --verification-metadata gradle/verification-metadata.xml
       - name: Record bootstrap evidence
         run: |
           test -s gradle/verification-metadata.xml
@@ -41,6 +44,7 @@ jobs:
             echo "- Command: ./gradlew --no-daemon --stacktrace --write-verification-metadata sha256 help"
             echo "- Gradle wrapper version: 8.13 (from checked-in wrapper properties)"
             echo "- Gradle dependency cache: disabled for this clean baseline capture"
+            echo "- Negative test: unlisted local Maven dependency rejected"
             echo "- Metadata checksum:"
             sha256sum gradle/verification-metadata.xml
             echo "- Component entries:"
