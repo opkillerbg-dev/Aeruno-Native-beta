@@ -343,6 +343,70 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
         self.assertEqual(self.snapshot(self.zone2_repo), before)
 
 
+
+    def test_build_affecting_deletion_requires_green_candidate_build(self) -> None:
+        """A build-tree deletion is blocked until Zone 1 marks its candidate green."""
+        rel_path = "app/build.gradle.kts"
+        initial = "plugins { id(\"com.android.application\") }\n"
+        (self.zone1_repo / rel_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.zone1_repo / rel_path).write_text(initial, encoding="utf-8")
+        (self.zone2_repo / rel_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.zone2_repo / rel_path).write_text(initial, encoding="utf-8")
+
+        zip_path = self.zone1 / "build-tree-deletion.zip"
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("DELETE.txt", rel_path + "\n")
+
+        manifest_path = self.zone1 / "build-tree-deletion-manifest.json"
+        report_path = self.zone1 / "build-tree-deletion-report.md"
+        env = os.environ.copy()
+        env.update({
+            "GITHUB_SHA": SOURCE_SHA,
+            "GITHUB_RUN_ID": RUN_ID,
+            "GITHUB_REF_NAME": "main",
+        })
+        preflight = subprocess.run(
+            [
+                sys.executable, str(PREFLIGHT),
+                "--zip", str(zip_path),
+                "--repo-root", str(self.zone1_repo),
+                "--manifest", str(manifest_path),
+                "--report", str(report_path),
+            ],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=30, check=False,
+        )
+        self.assertEqual(preflight.returncode, 0, preflight.stdout + preflight.stderr)
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertTrue(manifest["build_affecting"])
+        self.assertTrue(manifest["deletion_needs_build"])
+        self.assertEqual(manifest["build_status"], "pending")
+
+        self.zone2_zip = self.zone2_artifacts / "build-tree-deletion.zip"
+        self.zone2_manifest = self.zone2_artifacts / "build-tree-deletion-manifest.json"
+        shutil.copy2(zip_path, self.zone2_zip)
+        shutil.copy2(manifest_path, self.zone2_manifest)
+        before = self.snapshot(self.zone2_repo)
+        rejected = self.run_apply()
+        self.assertEqual(rejected.returncode, 2, rejected.stdout + rejected.stderr)
+        self.assertIn("green candidate build", rejected.stderr)
+        self.assertEqual(self.snapshot(self.zone2_repo), before)
+
+        mark_green = subprocess.run(
+            [
+                sys.executable, str(PREFLIGHT),
+                "--manifest", str(manifest_path),
+                "--mark-build-green",
+            ],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=30, check=False,
+        )
+        self.assertEqual(mark_green.returncode, 0, mark_green.stdout + mark_green.stderr)
+        shutil.copy2(manifest_path, self.zone2_manifest)
+
+        applied = self.run_apply()
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertFalse((self.zone2_repo / rel_path).exists())
+
+
     def test_zone2_rechecks_all_tci10_protected_paths_for_adds_and_deletions(self) -> None:
         """Zone 2 must independently reject protected additions and DELETE.txt targets."""
         protected_paths = [
