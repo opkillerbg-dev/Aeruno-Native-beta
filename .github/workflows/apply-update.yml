@@ -10,6 +10,7 @@ permissions: {}
 concurrency:
   group: apply-update-main
   cancel-in-progress: false
+  queue: max
 
 jobs:
   preflight:

@@ -506,6 +506,7 @@ class ApplyWorkflowContractTests(unittest.TestCase):
         self.assertEqual(workflow["permissions"], {})
         self.assertEqual(workflow["concurrency"]["group"], "apply-update-main")
         self.assertEqual(workflow["concurrency"]["cancel-in-progress"].lower(), "false")
+        self.assertEqual(workflow["concurrency"]["queue"], "max")
 
         triggers = workflow["on"]
         self.assertIn("workflow_dispatch", triggers)

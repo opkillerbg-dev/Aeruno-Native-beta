@@ -170,9 +170,11 @@ class ApplyWorkflowConcurrencyContractTests(unittest.TestCase):
         self.assertNotIn("concurrency", workflow["jobs"]["preflight"])
         self.assertNotIn("concurrency", workflow["jobs"]["apply"])
 
-        # GitHub's default queue policy is single: one run can be pending and
-        # a newer pending run replaces the older pending run. This confirms
-        # mutual exclusion, not guaranteed retention of every overlapping upload.
+        self.assertEqual(concurrency["queue"], "max")
+
+        # GitHub can keep up to 100 pending runs in this group while allowing
+        # only one active run. FIFO is based on when each run starts waiting,
+        # so exact dispatch-time ordering is not guaranteed.
 
 
 if __name__ == "__main__":
