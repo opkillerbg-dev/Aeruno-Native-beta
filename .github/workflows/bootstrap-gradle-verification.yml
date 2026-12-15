@@ -15,9 +15,9 @@ on:
 permissions: {}
 jobs:
   bootstrap:
-    name: Resolve dependencies and capture SHA-256 baseline
+    name: Resolve dependencies and capture verification/provenance evidence
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -28,11 +28,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Reuse Gradle's dependency cache populated by the first successful bootstrap.
+      # A clean uncached resolution was rate-limited by Maven Central (HTTP 429).
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-        with:
-          cache-disabled: true
       - name: Generate verification metadata from the resolved build graph
         run: ./gradlew --no-daemon --stacktrace --write-verification-metadata sha256 help
+      - name: Capture resolved dependency paths for provenance review
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/dependency-audit
+          ./gradlew --no-daemon --console=plain buildEnvironment > build/dependency-audit/root-build-environment.txt
+          ./gradlew --no-daemon --console=plain :app:buildEnvironment > build/dependency-audit/app-build-environment.txt
+          ./gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath > build/dependency-audit/app-release-runtime.txt
+          ./gradlew --no-daemon --console=plain :app:dependencies --configuration debugRuntimeClasspath > build/dependency-audit/app-debug-runtime.txt
+          ./gradlew --no-daemon --console=plain :app:dependencies --configuration spikeRuntimeClasspath > build/dependency-audit/app-spike-runtime.txt
+          ./gradlew --no-daemon --console=plain :spikewriter:dependencies --configuration debugRuntimeClasspath > build/dependency-audit/spikewriter-debug-runtime.txt
+          ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency org.jetbrains.compose > build/dependency-audit/insight-jetbrains-compose.txt
+          ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency org.jetbrains.androidx.lifecycle > build/dependency-audit/insight-jetbrains-lifecycle.txt
+          ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency org.jetbrains.androidx.savedstate > build/dependency-audit/insight-jetbrains-savedstate.txt
+          ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency org.tensorflow:tensorflow-lite-metadata > build/dependency-audit/insight-tensorflow-runtime.txt
+          ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration classpath --dependency org.tensorflow:tensorflow-lite-metadata > build/dependency-audit/insight-tensorflow-buildscript.txt || true
+          ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.compose.material3 > build/dependency-audit/insight-material3.txt
       - name: Prove an unlisted dependency is blocked
         run: python tools/ci/dependency_verification_negative_test.py --gradle ./gradlew --verification-metadata gradle/verification-metadata.xml
       - name: Record bootstrap evidence
@@ -43,7 +60,8 @@ jobs:
             echo "- Commit: $GITHUB_SHA"
             echo "- Command: ./gradlew --no-daemon --stacktrace --write-verification-metadata sha256 help"
             echo "- Gradle wrapper version: 8.13 (from checked-in wrapper properties)"
-            echo "- Gradle dependency cache: disabled for this clean baseline capture"
+            echo "- Gradle dependency cache: enabled to avoid a repeated uncached Maven Central resolution (previous clean run received HTTP 429)"
+            echo "- Dependency-path reports: captured for app release/debug/spike, writer debug, root/app build environments, and selected insights"
             echo "- Negative test: unlisted local Maven dependency rejected"
             echo "- Metadata checksum:"
             sha256sum gradle/verification-metadata.xml
@@ -57,4 +75,9 @@ jobs:
         with:
           name: gradle-verification-bootstrap
           path: gradle/verification-metadata.xml
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gradle-dependency-provenance
+          path: build/dependency-audit/
           if-no-files-found: error
