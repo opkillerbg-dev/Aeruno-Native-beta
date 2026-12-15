@@ -32,6 +32,20 @@ class PreflightTests(unittest.TestCase):
         manifest["build_run_id"] = os.getenv("GITHUB_RUN_ID", "local")
         return manifest
 
+    def apply_on_main(self, zip_path, manifest_path, repo_root):
+        # The function under test deliberately refuses non-main refs. Unit tests
+        # should simulate the main ref for positive apply cases even when CI runs
+        # on a feature branch. The dedicated refusal test below covers other refs.
+        previous_ref = os.environ.get("GITHUB_REF_NAME")
+        os.environ["GITHUB_REF_NAME"] = "main"
+        try:
+            return apply_tool.apply(zip_path, manifest_path, repo_root, "main")
+        finally:
+            if previous_ref is None:
+                os.environ.pop("GITHUB_REF_NAME", None)
+            else:
+                os.environ["GITHUB_REF_NAME"] = previous_ref
+
     def reject(self, entries, text=None):
         self.make_zip(entries)
         with self.assertRaises(preflight.Reject) as cm:
@@ -117,7 +131,7 @@ class PreflightTests(unittest.TestCase):
         manifest["build_status"] = "not_required"
         mp = Path(self.tmp.name) / "manifest.json"
         mp.write_text(json.dumps(manifest), encoding="utf-8")
-        changed = apply_tool.apply(self.zip_path, mp, self.root, "main")
+        changed = self.apply_on_main(self.zip_path, mp, self.root)
         self.assertIn("pwn.py", changed)
         self.assertEqual((self.root / "data.txt").read_text(), "new-data")
         self.assertFalse((self.root / "EXECUTED").exists())
@@ -141,7 +155,7 @@ class PreflightTests(unittest.TestCase):
         os.environ["GITHUB_REF_NAME"] = "feature/test"
         try:
             with self.assertRaisesRegex(preflight.Reject, "only on main"):
-                apply_tool.apply(self.zip_path, mp, self.root, "main")
+                self.apply_on_main(self.zip_path, mp, self.root)
         finally:
             if old is None: os.environ.pop("GITHUB_REF_NAME", None)
             else: os.environ["GITHUB_REF_NAME"] = old
