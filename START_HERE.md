@@ -42,7 +42,7 @@ A-01 is approved; M0 is authorized. P1 and later product implementation is not a
 
 ## Update workflow
 
-The P0.4 replacement is present in `.github/workflows/apply-update.yml`. It separates read-only ZIP preflight from a privileged bytes-only apply job. The updater's adversarial tests pass, but the complete workflow-level apply path has not yet been exercised. Do not treat test-suite success as end-to-end updater proof. Never include credentials, signing material, personal data, backups or Legacy source in an update ZIP.
+The P0.4 replacement is present in `.github/workflows/apply-update.yml`. It separates read-only ZIP preflight from a privileged bytes-only apply job. The updater's adversarial tests pass, but the complete workflow-level apply path has not yet been exercised. Do not treat test-suite success as end-to-end updater proof. Do not upload real update ZIPs until the updater has passed a live test on `main`. Never include credentials, signing material, personal data, backups or Legacy source in an update ZIP.
 
 ## M0 status
 
