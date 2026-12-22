@@ -183,6 +183,31 @@ class PreflightTests(unittest.TestCase):
                     self.reject(entries, "protected path")
 
 
+    def test_rejects_gradle_wrapper_scripts_and_ci_run_tools(self):
+        for path in ("gradlew", "GRADLEW", "gradlew.bat", "tools/plan/generate_counts.py",
+                     "tools/census/legacy_census.mjs"):
+            with self.subTest(path=path):
+                self.reject([(path, b"x")], "protected path")
+                self.reject([("DELETE.txt", (path + "\n").encode("utf-8"))], "protected path")
+
+    def test_apply_keeps_existing_file_mode(self):
+        script = self.root / "run.sh"
+        script.write_text("old", encoding="utf-8")
+        script.chmod(0o755)
+        self.make_zip([("run.sh", b"new"), ("added.txt", b"x")])
+        manifest = self.with_workflow_metadata(preflight.inspect_zip(self.zip_path, self.root))
+        mp = Path(self.tmp.name) / "manifest.json"
+        mp.write_text(json.dumps(manifest), encoding="utf-8")
+        self.apply_on_main(self.zip_path, mp, self.root)
+        self.assertEqual(stat.S_IMODE(script.stat().st_mode), 0o755)
+        self.assertEqual(stat.S_IMODE((self.root / "added.txt").stat().st_mode), 0o644)
+
+    def test_spikewriter_only_change_needs_candidate_build(self):
+        self.make_zip([("spikewriter/src/main/Probe.kt", b"x")])
+        manifest = preflight.inspect_zip(self.zip_path, self.root)
+        self.assertTrue(manifest["build_affecting"])
+        self.assertEqual(manifest["build_status"], "pending")
+
     def test_rejects_update_zip_as_a_payload_or_directory(self):
         self.reject([("update.zip", b"replacement control archive")], "reserved workflow input")
         self.reject([("update.zip/child.txt", b"control path collision")], "reserved workflow input")

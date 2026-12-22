@@ -6,10 +6,11 @@ from pathlib import Path, PurePosixPath
 
 MAX_FILES = 2000
 MAX_EXPANDED = 50_000_000
-PROTECTED_PREFIXES = (".github/", "tools/update/", "tools/ci/", "aeruno_handoff/legacy-reference/")
+PROTECTED_PREFIXES = (".github/", "tools/update/", "tools/ci/", "tools/plan/", "tools/census/", "aeruno_handoff/legacy-reference/")
+PROTECTED_FILES = {"gradlew", "gradlew.bat"}  # root Gradle launch scripts
 KEY_NAMES = {"keystore.properties", "local.properties", "google-services.json"}
 KEY_SUFFIXES = (".jks", ".keystore", ".p12", ".pfx", ".pem")
-BUILD_ROOTS = ("app/", "domain/", "gradle/")
+BUILD_ROOTS = ("app/", "domain/", "gradle/", "spikewriter/")
 BUILD_FILES = {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "gradle.properties"}
 
 class Reject(ValueError):
@@ -37,6 +38,8 @@ def safe_path(raw: str, allow_directory: bool = False) -> str:
 
 def protected_reason(path: str) -> str | None:
     folded = path.casefold()
+    if folded in PROTECTED_FILES:
+        return f"protected path: {path}"
     for prefix in PROTECTED_PREFIXES:
         if folded.startswith(prefix):
             return f"protected path: {path}"

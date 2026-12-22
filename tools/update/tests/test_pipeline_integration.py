@@ -9,6 +9,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -25,6 +26,22 @@ SCRIPT_BODY = (
     "from pathlib import Path\n"
     "Path('ZONE2_SCRIPT_EXECUTED.txt').write_text('unexpected')\n"
 )
+
+
+def pipeline_env() -> dict[str, str]:
+    """Environment for the simulated run. Every value preflight reads is set here.
+
+    apply-update.yml exports AERUNO_PREFLIGHT_BASE_SHA before these tests run, so an
+    inherited value must never reach the simulated preflight.
+    """
+    env = os.environ.copy()
+    env.update({
+        "GITHUB_SHA": SOURCE_SHA,
+        "GITHUB_RUN_ID": RUN_ID,
+        "GITHUB_REF_NAME": "main",
+        "AERUNO_PREFLIGHT_BASE_SHA": SOURCE_SHA,
+    })
+    return env
 
 
 class PipelineHandoffIntegrationTests(unittest.TestCase):
@@ -51,12 +68,7 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
         self.zone1_report = self.zone1 / "preflight-report.md"
         self.candidate = self.zone1 / "candidate"
 
-        env = os.environ.copy()
-        env.update({
-            "GITHUB_SHA": SOURCE_SHA,
-            "GITHUB_RUN_ID": RUN_ID,
-            "GITHUB_REF_NAME": "main",
-        })
+        env = pipeline_env()
         result = subprocess.run(
             [
                 sys.executable, str(PREFLIGHT),
@@ -153,6 +165,10 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
             for path in sorted(root.rglob("*"))
             if path.is_file()
         }
+
+    def test_inherited_preflight_base_sha_does_not_leak_into_simulated_run(self) -> None:
+        with mock.patch.dict(os.environ, {"AERUNO_PREFLIGHT_BASE_SHA": "b" * 40}):
+            self.assertEqual(pipeline_env()["AERUNO_PREFLIGHT_BASE_SHA"], SOURCE_SHA)
 
     def test_zone1_preflight_artifact_handoff_zone2_apply_is_bytes_only(self) -> None:
         manifest = json.loads(self.zone2_manifest.read_text(encoding="utf-8"))
