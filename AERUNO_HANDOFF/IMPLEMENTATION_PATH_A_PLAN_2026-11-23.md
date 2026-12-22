@@ -2,7 +2,7 @@
 
 **Target:** Native Android app using Kotlin + Jetpack Compose.  
 **Owner decision:** Path A selected on 2026-11-23.  
-**Current plan authority:** the v1.2 canonical review draft is the source of task order and gates. A-01 remains open; this companion does not authorise implementation. G01 design approvals remain limited to Plan Task 1 and Task 2.
+**Current plan authority:** the v1.2 canonical plan was approved/frozen by the owner (A-01, 13 December 2026). M0 P0.1–P0.11 is in progress; this companion does not override the canonical task order or gates. P1 product implementation remains blocked until SG-PRE passes. G01 Task 1 and Task 2 are approved at the HTML prototype level; Task 3 remains outstanding.
 
 This plan explains how the current HTML design work becomes a real native Android app. It is the execution companion to `OWNER_ARCHITECTURE_DECISION_2026-11-23.md`.
 
@@ -28,32 +28,24 @@ One HTML screen is therefore a **design blueprint**, not a finished app feature.
 
 ---
 
-## 2. Current stage — finish the Plan experience design
+## 2. Current design checkpoint
 
-The Plan area should be designed as one connected user journey before its full native implementation begins.
+The canonical design-state record is `AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md`. The current sequence is:
 
-| Order | Design task | Current status / purpose |
-|---|---|---|
-| G01 Plan main screen | Main programme identity, week navigation, rhythm, selected session and upcoming sessions | Existing V03 baseline and research; keep as current reference, review status separately |
-| Manage Plan | Programme-level management actions | V05.2.1 must be revised to match approved Plan logic/metrics before it is submitted for approval |
-| G01 V06 Day Actions | Selected-day context, edit, swap, reschedule, finish/reopen | **Next design task** |
-| G01 V07 Full Plan Calendar | Full-programme overview and date/day navigation | Follows Day Actions |
-| G01 Plan system review | Main Plan + Manage + Day Actions + Full Plan Calendar; verify states and cross-navigation | Required before closing the Plan design package |
+| Work | Current status |
+|---|---|
+| G01 Task 1 — canonical day model and progress metrics | Approved at HTML prototype level |
+| G01 Task 2 — Weekly Rhythm | Approved at HTML prototype level |
+| G01 Task 3 — Full Plan Calendar | Not started; next G01 design task |
+| Manage Plan V05.2.1 | Must be revised to match approved Plan logic and metrics before owner approval |
+| End-to-end Plan review | Required after the calendar and connected Plan journey are ready |
+| Native Compose Plan implementation | Not started; follows M0 and SG-PRE |
 
-After the Plan package is reviewed, continue designing the remaining app areas using the existing Round 2 screens and legacy feature inventory as references. Do not redesign completed screens without a concrete owner-approved reason.
+Do not restart completed Task 1/2 work or treat an HTML prototype as a native screen. Programme weeks (seven consecutive programme-day indexes) and real calendar months are distinct views over the same programme data.
 
-Suggested screen-design sequence after Plan:
-
-1. Workout/Train experience: exercise detail, active workout, set logging, rest timer, pause/resume/finish and session summary.
-2. Run experience: pre-run, active GPS session, paused state, route/map, finish summary and history.
-3. Progress and history: weekly/monthly views, personal records, session history and trends.
-4. Me/Profile and settings: profile, preferences, reminders, voice, appearance and help.
-5. Supporting flows: onboarding/retest, plan builder, exercise library, import/export, widgets and notifications.
-
-The order can be adjusted when feature dependencies require it. Keep each task small and owner-reviewed.
+After M0 closes at SG-PRE, the canonical v1.2 plan governs implementation order. Foundation tasks may proceed only when their prerequisites are satisfied. This companion describes the HTML-to-Compose workflow; it does not create permission to bypass a gate.
 
 ---
-
 ## 3. Native technical foundation and quality gates
 
 Path A has been selected, but the native prototype is still a prototype. Before broad feature implementation:

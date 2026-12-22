@@ -1,6 +1,6 @@
-# AERUNO project overview — status amendment 2026-12-10
+# AERUNO project overview — status amendment 15 December 2026
 
-> The current master technical plan is `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/`. Sections 1–16 are an integrated working draft; Part 3, final review and owner approval remain pending. Use that plan for the detailed data, migration, backup, security and phase sequence. This overview's 29 Nov product/design notes remain useful context but are not the current detailed engineering roadmap.
+> The canonical v1.2 Master Development Plan was explicitly approved and frozen by the owner on 13 December 2026 (A-01). M0 engineering-baseline work is in progress. P1 product implementation remains blocked until SG-PRE passes. Older product/design notes remain useful context but do not override the current plan, owner decisions or dated engineering evidence.
 
 ## Product goal
 
@@ -40,7 +40,8 @@ The project evolved from Arya Fit to AERUNO. The legacy app reached roughly 150 
 
 - Production app ID, release signing and distribution.
 - Exact legacy export/import experience and data migration test plan.
-- Final Kotlin persistence schema and repository boundaries.
-- Release cutover and long-term strategy for retiring the legacy app after parity and migration gates pass.
+- Exact production application ID (OD-01), step fallback after Health Connect evidence (OD-03), scheduled-export policy (OD-12), feature-use review (G-USE), 70 migration-field dispositions/recovery (G-DISP/G-RECOV), Authority Transfer (G-AT) and eventual Legacy retirement (G-RET).
+- The actual Room/DataStore responsibility split is decided (D23); its schema, repositories and migrations still need implementation.
+- N04 phone result/waiver, S1 performance comparison, Environment approval-path tests, real-device backup/restore, GPS and steps evidence remain outstanding.
 
 The Path A architecture choice itself is not open unless the owner explicitly revises it.

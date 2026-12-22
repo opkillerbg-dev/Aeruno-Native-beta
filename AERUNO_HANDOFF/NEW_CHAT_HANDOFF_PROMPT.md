@@ -1,65 +1,78 @@
-# AERUNO Native — new chat handoff prompt
+# AERUNO Native — current continuation handoff
 
-You are continuing work on the private Android app **AERUNO Native**. Start by reading this prompt and inspecting the attached repository ZIP at its exact Stage 1 commit. Do not ask the owner to repeat information already provided here.
+This handoff reflects the repository state reviewed on 15 December 2026. Always inspect the actual current `main` HEAD before changing code; the commit below is the last reviewed main baseline before the P0.6 branch was created.
 
 ## Project identity and boundaries
 
-- Repository: `opkillerbg-dev/Aeruno-Native-beta`, branch `main`.
-- Architecture: Path A — Kotlin + Jetpack Compose.
-- Product: private, single-user Android fitness app. Public/commercial distribution, multi-user support and Play Store release are out of scope.
-- Legacy Capacitor app is frozen and read-only. Never edit Legacy, its signing identity, storage schema, backup format or source from the Native repo. No ongoing sync or dual-write. After a separately verified Authority Transfer, Native becomes the only system of record.
-- Current Native prototype ID is `com.aeruno.nativeprototype`, minSdk 31. It is temporary, not the production application ID. Product features, production persistence, migration, backup restore and cutover are not yet complete.
-- Inspect the actual repo before making any code change. Preserve working functionality and the GitHub Actions workflow. Work in small, tested increments. Do not use mock-only prototype constraints as the full app feature scope.
+- Repository: `opkillerbg-dev/Aeruno-Native-beta`.
+- Architecture: Path A — Kotlin + Jetpack Compose, selected by the owner on 23 November 2026.
+- Product: private, single-user Android fitness app. Public/commercial distribution, Play Store release and multi-user operation are outside current scope.
+- The Legacy Capacitor app is frozen and read-only. Never edit Legacy source, identity, signing, storage schema or backup format from this repository.
+- There is no continuous sync or dual-writing. After a separately verified Authority Transfer, Native becomes the sole system of record.
+- Current prototype ID: `com.aeruno.nativeprototype`, minSdk 31. This is not the production ID. Exact production ID (OD-01) remains open.
+- Inspect the actual repository before every code change. Preserve working functionality, use small tested increments, and record every task's evidence and untested items.
 
-## Current repository baseline
+## Authority and current baseline
 
-- Stage 1 initial documentation consolidation commit: `6b704005819487670747b336fae38475ca8c833c`.
-- Stage 1 follow-up reconciliation commit: `e2ecf9e658916f52461b3a5eaaee99022fa15dfc`.
-- Stage 1 follow-up documentation reconciliation commit: `e2ecf9e658916f52461b3a5eaaee99022fa15dfc`. It completes the full baseline-register consolidation, EV-17 static validation record and this handoff prompt. Use the actual `main` HEAD in the attached archive as the current source of truth.
+- Master Development Plan v1.2 was explicitly approved/frozen by the owner on 13 December 2026 (A-01).
+- M0 P0.1–P0.11 is the current engineering-baseline milestone. **P1 product implementation remains blocked until SG-PRE passes.**
+- Last reviewed main commit before the P0.6 branch: `30ad7db159ef05b13cf45f2e241e582d863ba02e`.
+- Latest reviewed green main workflow: Build debug APK run #57 on that commit. All four configured jobs passed. This does not establish phone behaviour, production signing, feature parity, migration, backup restore or performance.
 - Canonical plan: `AERUNO_HANDOFF/MASTER_DEVELOPMENT_PLAN_v1.2/MASTER_DEVELOPMENT_PLAN_v1.2_CANONICAL_REVIEW_DRAFT.md`.
-- Start page: `START_HERE.md`.
-- Stage 1 reconciliation log: `docs/log/2026-12-13_stage1-documentation-closure.md`.
-- Original plan sections and `FINAL_INTEGRATION/` files are retained for audit history; the canonical review draft is the current reading copy and includes detailed baseline risk, evidence, traceability and governance sections plus current amendments.
-- No source code, Gradle, manifest, workflow or Legacy files were changed by Stage 1.
+- Start page: `START_HERE.md`. Engineering status: `docs/ENGINEERING_DECISION_LOG.md`. Current design status: `AERUNO_HANDOFF/CURRENT_DESIGN_STATE.md`.
 
-## Stage 1 result
+## Current M0 checkpoint
 
-Stage 1 consolidated documentation, resolved known stale status/design wording, preserved the full risk/evidence/traceability baselines, and updated root README, START_HERE, AGENTS, roadmap, Path A companion, design-system guidance and evidence notes.
+| Task | Status |
+|---|---|
+| P0.1 | Repository baseline recorded |
+| P0.2 | Gradle 8.13 toolchain and test stack; CI app/domain test tasks green |
+| P0.3 | Pure-Kotlin `:domain` module and boundary test present |
+| P0.4 | Two-zone updater implemented; 18 adversarial tests pass; end-to-end workflow run still needed |
+| P0.5 | Debug, spike and step-writer APKs build; owner phone checks remain |
+| P0.6 | Documentation supersession and T-LGX-10 implemented; all four Build debug APK jobs pass on review branch `31cd483`; merge pending |
+| P0.7 | Owner N04 phone GO/NO-GO or dated waiver required |
+| P0.8 | Deterministic plan count generator; five tests and CI count check pass |
+| P0.9 | Environment secret-isolation check passed; required-reviewer/public-repository job is waiting |
+| P0.10 | Deprecated API and job-permission guards pass |
+| P0.11 | Static parse-only Legacy census passes |
 
-Static checks recorded in EV-17:
-- Task graph: 145 task rows. Original text plus gate edges has three cycles. Applying approved GC corrections yields 149 nodes, 211 edges, zero cycles.
-- 282 requirement/gate IDs and 145 task IDs table-defined; no cited-but-undefined task IDs.
-- Approved ledger K/UK/AL data references have no unmatched identifiers.
-- Feature ledger: 34 rows, 23 R1 / 7 LATER / 4 DROP. L28 remains R1 with Glass Studio dropped as a sub-feature.
-- Cross-reference scanner reported one `BKX-2` apparent hit, which is a false positive from the separate unverified identifier `U-BKX-2`. The scanner identified 143 test-ID mentions and 99 explicit table-row definitions; prose/range mentions still need proper structured test-catalog reconciliation. Permanent deterministic count tool remains P0.8.
-- Independent review of the complete canonical draft remains open.
+Do not close SG-PRE from a green build alone. Its requirements are condition-by-condition in §16.2 of the canonical plan. GC-17 is approved and requires P0.7 to be recorded.
 
-## Critical approval gate — do not skip
+## Locked decisions to preserve
 
-**A-01, explicit owner approval/freezing of the complete v1.2 plan, is still OPEN.** Do not start M0 or change code until the owner has read the canonical plan and explicitly says approve/freeze (or requests specific amendments). No approval by silence. The owner has not yet approved the entire plan merely by approving individual 13 December decisions.
+- Room is the source of truth for portable data and portable settings. DataStore is only for device-local preferences/state. Portable settings are included in AERUNO-managed export and round trips.
+- After Authority Transfer, Native is the only system of record. Legacy remains frozen/read-only; no dual-writing or routine re-import.
+- Legacy retirement is a separate final stage after cutover acceptance, archives, field dispositions, restore checks and owner approval.
+- Both AERUNO-managed backups and Android Auto Backup are retained. Their privacy, completeness and recovery constraints differ.
+- Signing Option A is selected: offline permanent key, two independent encrypted copies and an owner-required GitHub Environment approval gate. No production key is created in M0. Option B is the recorded contingency if A fails its tests.
+- Old Money Light first; build role-based theme support for later light and dark themes. Forest is the brand identity. Big Shoulders Display, Instrument Serif and Inter remain the approved font families.
+- Keep ordinary appearance/FX controls; the full Glass Studio editor is dropped.
+- Same-local-day and within-120-minute Authority Transfer rule is approved; R-A uses a separate rehearsal database.
+- Health Connect is preferred for steps; fallback remains open until S2/S2h evidence. Start with foreground reads, show the source and preserve arming continuity. Do not combine Legacy and Native partial daily totals.
+- Discarded runs stay recoverable for 30 days. Bridge only short GPS signal gaps and flag bridged distance; never bridge actual run interruptions.
+- Weekly Rhythm uses seven equal full-width tap regions; no drag-to-scrub.
+- N04 closes only on the owner's phone GO/NO-GO or a dated waiver. S1 is the performance comparison; the former N05 benchmark is superseded.
+- Feature ledger: 23 R1 / 7 LATER / 4 DROP. The 70 K/UK/AL migration-field dispositions remain separately open.
 
-Once A-01 is explicitly approved, Stage 2 is M0 engineering baseline (P0.1–P0.11) and must follow the exact task sequence/gates in the canonical plan. Do not treat this handoff as approval.
+## Remaining owner-controlled work
 
-## Locked project decisions to preserve
-
-- Signing: Option A — permanent offline-generated key, two separately encrypted copies, GitHub Environment with owner-required approval. Tests are pending. Option B is only a contingency if A fails or the owner changes the decision. No credentials in public repo.
-- Design: Old Money Light first; extensible role-based foundation for future light/dark themes; Forest identity; Big Shoulders Display, Instrument Serif, Inter. Keep basic appearance/FX controls; full Glass Studio editor dropped.
-- Storage: Room for portable records and portable settings; DataStore only for device-local preferences/state. Portable settings included in backup/export.
-- Backups: both AERUNO-managed snapshots/manual exports and Android Auto Backup. No artificial hard 200 MB cap on local managed backups; do not delete the only verified recovery copy. Android determines cloud quota, which must be tested; no silent truncation. Raw GPS excluded from cloud Auto Backup/transfer; local AERUNO snapshots can include routes. Scheduled export remains off pending OD-12.
-- Transfer: same local calendar day and within 120 minutes from export to commit; abort/restart with fresh export if exceeded. R-A rehearsal uses a separate database. Owner separately authorises actual transfer at the gate.
-- Steps: Health Connect preferred; OD-03 fallback still open until device evidence. Foreground reads only. Show source. Persist step-access arming continuity. Do not combine Legacy and Native partial daily totals. `steps.source_preference=auto`.
-- Runs: discarded runs hidden/recoverable for 30 days. Bridge only short GPS signal gaps and flag bridged distance; never bridge actual run interruptions.
-- Weekly Rhythm: seven equal full-width tap regions; no drag-to-scrub.
-- Old N05 benchmark card superseded by S1 performance comparison. N04 closes only after the owner's phone GO/NO-GO or a dated waiver.
-- Feature ledger: 23 R1 / 7 LATER / 4 DROP; L21 file sync DROP. Feature disposition does not decide the 70 K/UK/AL historical field dispositions.
+- P0.7: complete the N04 phone check or record a dated waiver; later complete S1.
+- P0.9: complete the required-reviewer/public-repository Environment test or record the approved Option B fallback if Option A fails.
+- OD-01: choose the exact production application ID before P4.8 and any real-data build.
+- OD-03: choose any step fallback only after Health Connect/S2/S2h device evidence.
+- OD-12: keep scheduled export off until destination, route policy and encryption settings are recorded.
+- G-USE, G-DISP/G-RECOV, G-AT and G-RET remain later owner gates.
+- Run S-QUOTA and real-device backup/restore, GPS, steps and performance checks at their specified milestones.
 
 ## Next work sequence
 
-1. Inspect the latest repository snapshot and verify all Stage 1 files and the update ZIP content.
-2. Have the owner review the canonical plan and explicitly resolve A-01. Do not guess or silently approve open owner decisions.
-3. After A-01 only, execute M0 P0.1–P0.11, respecting SG-PRE and each dependency. Stage 2 is not product implementation yet.
-4. Use Pinterest references only for relevant visual inspiration after discovering the connected Composio tool and confirming an active connection; treat pins as inspiration, not project requirements. The owner reports adding Pinterest to Composio, but connection/tool availability must be verified before use.
+1. Review and merge the P0.6 draft PR after confirming the branch checks and file diff.
+2. Reconcile P0.4's workflow-level preflight-to-apply evidence; its implementation and adversarial tests pass, but end-to-end workflow execution remains unverified. Do not upload real `update.zip` files until the updater has passed a live test on `main`; one tiny test ZIP for that live test is the only exception (see `START_HERE.md`).
+3. Complete the owner-only P0.7 and P0.9 gates.
+4. Assemble the SG-PRE report with every condition and evidence link. Do not start P1 until it passes.
+5. After SG-PRE, follow the canonical task graph and build small vertical slices; do not treat a design prototype as implemented product functionality.
 
-## Working style
+## Visual/product references
 
-Use plain English, precise status, and direct recommendations. Explain trade-offs without jargon. Do not rush. For visual/design work, the owner values distinctive, editorial, architectural craft rather than generic UI. Preserve the AERUNO visual identity while staying within the current owner-approved theme scope. Always inspect existing work before proposing changes, and never claim a build/device test passed without evidence.
+The eight-image Visual Reference Pack is complete and should not be recreated. Approved G01 HTML prototypes are design/interaction specifications only. Frozen Legacy source and the feature inventory remain the functional reference. Preserve Old Money × Liquid Glass and the established AERUNO visual identity.

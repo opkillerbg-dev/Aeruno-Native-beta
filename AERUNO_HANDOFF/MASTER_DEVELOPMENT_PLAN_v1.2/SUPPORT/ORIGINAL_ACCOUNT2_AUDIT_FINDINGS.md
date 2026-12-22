@@ -11,7 +11,7 @@ The audit considered D23–D26 mostly consistent across sections 1–9, and repo
 ### C1 — Medium: stale repository docs conflict with owner decisions
 - Path A plan still describes DataStore as the proposed settings store, contrary to D23 (portable settings belong in Room; DataStore is device-local).
 - AGENTS.md prototype restrictions still say no GPS, steps, database or migration. P0.6 must explicitly supersede the prototype-only wording, or implementation agents may incorrectly treat it as a permanent prohibition.
-- Clarify “no repo secrets needed” where the production-signing path requires secrets only in a gated environment. Keep secrets out of source and untrusted jobs.
+- Clarify the earlier statement that repository credentials are unnecessary: the production-signing path needs a secret only inside a gated Environment. Keep secrets out of source and untrusted jobs.
 
 ### C2 — Medium: Legacy app ID can be resolved by evidence
 - Legacy `build.yml` accepts an `app_id` input and patches Capacitor's package ID. `DATA_AND_MIGRATION.md` already records this.

@@ -146,7 +146,7 @@ Expected sequence after architecture approval:
 - Never claim a feature works because its UI exists.
 - Test after each meaningful phase; stop when a blocker threatens data or existing functionality.
 - No secrets, signing keys, personal data or backups in this public repository.
-- Deliver repo updates as a validated `update.zip` containing repo-relative paths, followed by a concise continuation prompt.
+- Deliver repo updates as a validated `update.zip` containing repo-relative paths, followed by a concise continuation prompt. Do not upload real `update.zip` files until the updater has passed a live test on `main`; one tiny test ZIP for that live test is the only exception (see `START_HERE.md`).
 
 ---
 

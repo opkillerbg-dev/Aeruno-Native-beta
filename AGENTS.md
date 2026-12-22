@@ -34,7 +34,7 @@ Created 2026-11-19. N00 to N03 were completed as bounded prototype work. N04 (to
 - **N03 (done 2026-11-20: owner confirmed the build and that variant A is real backdrop blur):** `ui/glass/GlassSurface.kt`, `ui/cardtest/CardTestScreen.kt`, Haze 1.7.2 (`docs/VERSIONS.md`). Screen file stays in the repo, unused.
 - **N04 (owner brief 2026-11-20, delivered, UNTESTED, gate pending):** top-edge progressive blur test. Owner redefined N04; the old "Today screen" card is now N04b (deferred). Files: `ui/glass/ProgressiveEdgeBlur.kt` (Haze `HazeProgressive.verticalGradient`, 1.7.2, no new dependency), `ui/topblur/TopBlurTestScreen.kt` (now the only screen), `MainActivity.kt` (shows it; nav-bar icons back to dark). Log: `docs/log/2026-11-20_N04.md`. Not `[x]` until a green build and the owner confirms the look on the phone.
 - **Current quality gate:** close N04 only after a recorded owner phone GO/NO-GO or dated waiver (P0.7). The former N05 benchmark card is superseded by the S1 performance comparison. Neither check reopens the Path A architecture decision.
-- **How code reaches the repo:** the owner uploads `update.zip` (changed files, repo paths) to the repo root; the `Apply update` workflow unpacks it and starts a build. Files under `.github/` are skipped by it and are pasted in by hand.
+- **How code reaches the repo:** the owner uploads `update.zip` (changed files, repo paths) to the repo root; the `Apply update` workflow unpacks it and starts a build. Files under `.github/` are skipped by it and are pasted in by hand. Do not upload real `update.zip` files until the updater has passed a live test on `main`; one tiny test ZIP for that live test is the only exception (see `START_HERE.md`).
 - **Installing:** every CI build has a fresh debug key, so the owner uninstalls the previous prototype first.
 - **Not verified yet:** that the N04 code builds, that the top blur looks right, speed. Fonts, palette and status bar were confirmed by the owner in N02.
 - **Legacy source:** `AERUNO_HANDOFF/legacy-reference/` (read-only copy of legacy repo v150, never edited, never built; see `AERUNO_HANDOFF/SOURCE_MANIFEST.md`). The older `reference/` folder, if the owner added it, is a smaller frozen subset and is superseded.
@@ -75,9 +75,9 @@ The owner may prefer plain-language explanations. Do not assume technical experi
 
 1. Do not touch the legacy repo, its app id `com.arya.fit3`, its signing key, its data or its workflows.
 2. Prototype app id: `com.aeruno.nativeprototype` (temporary, NOT a release identity). Release identity and signing are decided by the owner in a later phase.
-3. **Debug builds only.** No keystores, passwords, tokens, API keys, personal data or backup files in the repo (it is public). No repo secrets needed; if a step seems to need one, stop and ask.
-4. This bounded prototype experiment uses mock data only and does not implement GPS, steps, database, migration, notifications, onboarding or full navigation. This is a prototype boundary, not the full-app feature scope; use the v1.2 canonical plan for production scope.
-5. One card at a time (section 9). Do only that card, inside its lane. Do not start the next phase.
+3. **Credentials and signing.** Never commit keystores, passwords, tokens, API keys, personal data or backups to this public repository or an update ZIP. Ordinary debug, unit-test and untrusted preflight jobs receive no signing secret. A production signing secret may be exposed only to the designated signing job after the owner-approved `production-signing` Environment gate passes; do not create or use the production key during M0.
+4. **Current code boundary, not product scope.** The present Compose app is still a small prototype with sample content; it does not yet implement production GPS, steps, persistence, migration, notifications, onboarding or full navigation. These are planned product capabilities where included in the frozen v1.2 feature ledger. Product implementation starts only after SG-PRE passes; follow the canonical plan for scope, task order, contracts and gates.
+5. **Task order.** Work in the canonical v1.2 dependency order, one bounded task per increment. Do not start a dependent task before its prerequisites and gate conditions are satisfied. The N00–N08 cards are historical prototype-quality checks, not the full application roadmap.
 6. Never claim "builds", "smooth" or "fast" without the evidence named in section 10.
 7. Keep it minimal: no extra architecture, no dependency without a one-line reason in the log.
 
@@ -97,7 +97,7 @@ A card names its lane. Touching another lane needs a note in the log saying why.
 1. Read only: this file, `docs/log/` (last 3 entries) and your task card in section 9.
 2. Take the card the owner names; if none, the first open card whose dependencies are done.
 3. Do only that card. If the work is bigger than it looked, stop at a green state and write `docs/log/WIP_<card>.md` (what is done, what is next).
-4. Finish with: a log entry `docs/log/YYYY-MM-DD_<card>.md` + `update.zip` (changed files only, same paths as the repo) + a 5-line reply in plain words.
+4. Finish with: a log entry `docs/log/YYYY-MM-DD_<card>.md` + `update.zip` (changed files only, same paths as the repo) + a 5-line reply in plain words. Do not upload real `update.zip` files until the updater has passed a live test on `main`; one tiny test ZIP for that live test is the only exception (see `START_HERE.md`).
 5. Log entry sections: Changed, Evidence, Untested, Needs (owner), Next. Label every claim as VERIFIED (how) or UNTESTED.
 6. Mark the card `[x]` in section 9 only when its gate passed.
 
@@ -182,7 +182,7 @@ Order: N00 -> N01 -> N02 -> N03 -> N04 -> N05 -> N06 -> N07 -> N08. Each card en
 - [x] **N02 Tokens + fonts (UI, DOCS)** (done 2026-11-20, owner confirmed on phone). Theme with the section 7 tokens, fonts bundled with licenses, a type-specimen screen, `docs/DESIGN_TOKENS.md`. *Gate: green build; specimen looks right on the phone.*
 - [x] **N03 Card test (UI)** (done 2026-11-20, owner confirmed). Static background, `GlassSurface` (Haze evaluated, reason logged), variants A/B/C, selector. *Gate: green build; owner confirms A looks like real backdrop blur, not a flat tint.*
 - [ ] **N04 Top progressive blur (UI)** (owner brief 2026-11-20; delivered, gate pending). Test screen only: scrolling mock content under a top-edge progressive blur (blur strongest at the top, fading to zero, ivory tint fading with it), A progressive / B no blur selector. No real controls, no navigation, not applied to other screens. *Gate: green build; owner confirms the transition is soft with no hard cutoff and content stays visible.*
-- [ ] **N04b Today screen (UI)** (deferred; was N04 before the owner's brief). Greeting, date label, avatar button, hero "Lower Body" card (35 min, 6 exercises, Start Workout button), sample stats (8,420 steps; 42 min active; 4 day streak), minimal mock navigation, motion per section 7. Mock data only. *Gate: green build; owner reviews the look.*
+- [ ] **N04b Today screen (UI)** (deferred; was N04 before the owner's brief). Greeting, date label, avatar button, hero "Lower Body" card (35 min, 6 exercises, Start Workout button), sample stats (8,420 steps; 42 min active; 4 day streak), minimal mock navigation, motion per section 7. Illustrative sample values only. *Gate: green build; owner reviews the look.*
 - [ ] **N05 Benchmark (UI) — superseded by S1.** Do not run or track this as a separate required card. D4 replaces it with the S1 performance comparison in the canonical v1.2 plan. The old benchmark specification is retained here only as historical prototype context. Original benchmark mode: scripted scroll sequence (same distance, same timing every run) over the same content for a fixed duration, per variant; `FrameMetrics` collection; refresh rate recorded at start and end; battery temperature at start and end; results screen with a copy-to-clipboard text report. Optional live overlay (variant, mode, frame time, FPS estimate, slow-frame flag), updated at most twice per second, hidden in benchmark mode. *Gate: green build; a run finishes and shows the report.*
 - [ ] **N06 Docs (DOCS).** README (build and install), `docs/BENCHMARK.md` (procedure, results template, limitations), verified/not-verified list. *Gate: a stranger could follow it.*
 - [ ] **N07 Owner device test (OWNER).** Follow `docs/BENCHMARK.md`. Paste the reports into chat or `docs/results/`.
@@ -209,12 +209,12 @@ Order: N00 -> N01 -> N02 -> N03 -> N04 -> N05 -> N06 -> N07 -> N08. Each card en
 **Decided by the owner (2026-11-19):**
 1. The phone runs Android 16. `minSdk 31` is accepted.
 2. `Aeruno-Native-beta` stays public.
-3. Temporary app id `com.aeruno.nativeprototype` is approved.
+3. The configured prototype application ID is `com.aeruno.nativeprototype`. It is for disposable prototype builds only and is not the production identity. Replace it only after OD-01 records the exact owner-approved production ID and the relevant identity gate permits it.
 4. Claude / the DOCS-lane AI keeps the section 9 checkboxes current after a card's gate passes.
-5. Deliveries are an `update.zip` with changed files and their repo paths. The owner may add files by hand if needed.
+5. Deliveries are an `update.zip` with changed files and their repo paths. The owner may add files by hand if needed. Do not upload real `update.zip` files until the updater has passed a live test on `main`; one tiny test ZIP for that live test is the only exception (see `START_HERE.md`).
 
 **Proposed by N01 (both worked on 2026-11-19; owner has not objected):**
-1. `Apply update` workflow: uploading `update.zip` to the repo root unpacks and commits it (needs no secrets; skips `.github/` files, which are added by hand).
+1. The current `Apply update` workflow uses read-only ZIP preflight followed by a separate bytes-only privileged apply job. ZIP content is never executed. Protected paths, including `.github/`, updater/security tooling, Legacy reference files and key-like files, are rejected; workflow changes require a separate trusted edit. End-to-end workflow evidence remains tracked under P0.4.
 2. Every CI build is signed with a fresh debug key, so the owner uninstalls the previous prototype before installing the next. Committing a key is forbidden (rule 3). Alternative later if this annoys: keep a generated debug key in the GitHub cache.
 
 **Still open for later app phases:** production package ID, release signing/distribution, exact persistence schema, detailed data-import rules and any release-specific decisions. These do not change the completed Path A architecture selection.
