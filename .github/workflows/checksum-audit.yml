@@ -278,6 +278,31 @@ jobs:
           ./gradlew --console=plain :domain:buildEnvironment > "$OUT/buildEnvironment-domain.txt" 2>&1 || true
           ./gradlew --console=plain :spikewriter:buildEnvironment > "$OUT/buildEnvironment-spikewriter.txt" 2>&1 || true
           ./gradlew --stop || true
+      - name: Print highlights in the log
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          echo "== Gradle tasks (checksum regeneration)"
+          cat "$OUT/tasks.tsv" 2>/dev/null || true
+          echo "== Mismatches (component, file, note)"
+          if [ -f "$OUT/mismatches.tsv" ]; then cut -f1,2,7 "$OUT/mismatches.tsv" | tail -n +2; fi
+          echo "== Errors (component, file, note)"
+          if [ -f "$OUT/errors.tsv" ]; then cut -f1,2,7 "$OUT/errors.tsv" | tail -n +2; fi
+          echo "== Not published (component, file, note)"
+          if [ -f "$OUT/not-published.tsv" ]; then cut -f1,2,7 "$OUT/not-published.tsv" | tail -n +2; fi
+          echo "== dependencyInsight status"
+          cat "$OUT/insight-status.tsv" 2>/dev/null || true
+          for f in "$OUT"/insight/*.txt; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")"
+            head -n 14 "$f"
+          done
+          {
+            echo
+            echo "### Not published (no checksum file in any repository)"
+            if [ -f "$OUT/not-published.tsv" ]; then cut -f1,2,7 "$OUT/not-published.tsv" | tail -n +2 | sed 's/^/- /'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Write the job summary
         if: always()
         shell: bash
