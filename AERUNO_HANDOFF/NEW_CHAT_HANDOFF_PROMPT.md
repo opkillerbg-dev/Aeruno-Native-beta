@@ -68,7 +68,7 @@ Do not close SG-PRE from a green build alone. Its requirements are condition-by-
 ## Next work sequence
 
 1. Review and merge the P0.6 draft PR after confirming the branch checks and file diff.
-2. Reconcile P0.4's workflow-level preflight-to-apply evidence; its implementation and adversarial tests pass, but end-to-end workflow execution remains unverified.
+2. Reconcile P0.4's workflow-level preflight-to-apply evidence; its implementation and adversarial tests pass, but end-to-end workflow execution remains unverified. Do not upload real `update.zip` files until the updater has passed a live test on `main`; one tiny test ZIP for that live test is the only exception (see `START_HERE.md`).
 3. Complete the owner-only P0.7 and P0.9 gates.
 4. Assemble the SG-PRE report with every condition and evidence link. Do not start P1 until it passes.
 5. After SG-PRE, follow the canonical task graph and build small vertical slices; do not treat a design prototype as implemented product functionality.
