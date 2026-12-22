@@ -160,10 +160,37 @@ jobs:
               return None, last
 
 
-          def audit(item):
+          import json, posixpath
+
+          NOTES = {}
+
+
+          def resolve_path(group, name, version, fname):
+              """Gradle may list a file by a logical name (for example animation.aar). The .module file says where it really is."""
+              base_dir = f"{group.replace('.', '/')}/{name}/{version}"
+              plain = f"{base_dir}/{fname}"
+              if fname.startswith(f"{name}-{version}"):
+                  return plain, ""
+              for repo, base in REPOS:
+                  status, body = http(f"{base}/{base_dir}/{name}-{version}.module", timeout=30)
+                  if status != 200:
+                      continue
+                  try:
+                      data = json.loads(body)
+                  except ValueError:
+                      continue
+                  for variant in data.get("variants", []):
+                      for f in variant.get("files", []):
+                          if f.get("name") == fname and f.get("url"):
+                              return posixpath.normpath(f"{base_dir}/{f['url']}"), f"real file name from {name}-{version}.module: {f['url']}"
+              return plain, ""
+
+
+          def audit_one(item):
               group, name, version, fname, gsha = item
               comp = f"{group}:{name}:{version}"
-              path = f"{group.replace('.', '/')}/{name}/{version}/{fname}"
+              path, rnote = resolve_path(group, name, version, fname)
+              NOTES[item[:4]] = rnote
               # Stage 1: a published SHA-256 file is compared directly.
               pub256, errors = [], []
               for repo, base in REPOS:
@@ -204,6 +231,14 @@ jobs:
                   return (comp, fname, gsha, "error", "none", "", "; ".join(errors))
               where = [repo for repo, base in REPOS if http(f"{base}/{path}", "HEAD", False, 30)[0] == 200]
               return (comp, fname, gsha, "not_published", "none", "", "artifact present at: " + (",".join(where) or "no repository found"))
+
+
+          def audit(item):
+              row = audit_one(item)
+              note = NOTES.get(item[:4], "")
+              if note:
+                  row = row[:6] + ((row[6] + "; " + note) if row[6] else note,)
+              return row
 
 
           def main():
