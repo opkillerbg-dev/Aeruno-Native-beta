@@ -1,12 +1,9 @@
 name: Checksum audit (T-CI-11, manual)
 # Read-only audit. It regenerates the dependency checksums in CI with Gradle and compares each one with the
 # checksum files published by Google Maven, Maven Central and the Gradle Plugin Portal.
-# It changes no repository file, edits no Gradle setting and uses no secrets. Results go into one build artifact.
+# It changes no repository file, edits no Gradle setting and uses no secrets. Manual start only. Results go into two build artifacts.
 on:
   workflow_dispatch:
-  push:
-    branches: [m0/t-ci-11-checksum-audit-2026-12-22]
-    paths: ['.github/workflows/checksum-audit.yml']
 permissions: {}
 concurrency:
   group: checksum-audit
