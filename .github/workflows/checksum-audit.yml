@@ -42,6 +42,8 @@ jobs:
           { echo "OUT=$OUT"; echo "GRADLE_USER_HOME=$GRADLE_USER_HOME"; } >> "$GITHUB_ENV"
           : > "$OUT/tasks.tsv"
           echo 0 > "$OUT/gradle-failed.txt"
+          # Always regenerate from scratch so stale entries or bypasses in an existing XML are never kept.
+          rm -f gradle/verification-metadata.xml
 
           run_gradle() {
             label="$1"
@@ -92,7 +94,7 @@ jobs:
           META: ${{ runner.temp }}/checksum-audit/candidate/verification-metadata.xml
         run: |
           python - <<'PY'
-          import hashlib, os, re, sys, time, urllib.error, urllib.request
+          import hashlib, json, os, posixpath, re, sys, time, urllib.error, urllib.request
           import xml.etree.ElementTree as ET
           from collections import Counter
           from concurrent.futures import ThreadPoolExecutor
@@ -162,38 +164,93 @@ jobs:
               return None, last
 
 
-          import json, posixpath
+          def safe_module_path(base_dir, rel_url):
+              """Return normalized path inside base_dir, or None if rel_url is absolute or escapes base_dir."""
+              if not isinstance(rel_url, str) or not rel_url or "\x00" in rel_url or "\\" in rel_url:
+                  return None
+              if rel_url.startswith("/") or rel_url.startswith("//") or "://" in rel_url:
+                  return None
+              if ".." in rel_url.split("/"):
+                  return None
+              norm = posixpath.normpath(f"{base_dir}/{rel_url}")
+              if not norm.startswith(f"{base_dir}/"):
+                  return None
+              return norm
 
-          NOTES = {}
 
+          def resolve_path(group, name, version, fname, known_sha256):
+              """Gradle may list a file by a logical name (for example animation.aar).
 
-          def resolve_path(group, name, version, fname):
-              """Gradle may list a file by a logical name (for example animation.aar). The .module file says where it really is."""
+              Returns (path, note, error, expected_mod_sha256).
+              The .module file itself is verified against known_sha256 when present, and
+              relative file URLs that contain '..' or escape base_dir are rejected.
+              """
               base_dir = f"{group.replace('.', '/')}/{name}/{version}"
               plain = f"{base_dir}/{fname}"
               if fname.startswith(f"{name}-{version}"):
-                  return plain, ""
+                  return plain, "", None, None
+              mod_name = f"{name}-{version}.module"
+              expected_mod = known_sha256.get((group, name, version, mod_name), set())
               for repo, base in REPOS:
-                  status, body = http(f"{base}/{base_dir}/{name}-{version}.module", timeout=30)
+                  mod_url = f"{base}/{base_dir}/{mod_name}"
+                  status, body = http(mod_url, timeout=30)
                   if status != 200:
                       continue
+                  actual_mod_sha = hashlib.sha256(body).hexdigest()
+                  if expected_mod and actual_mod_sha not in expected_mod:
+                      return plain, "", f".module sha256 mismatch at {repo}: got {actual_mod_sha}, expected {sorted(expected_mod)}", None
                   try:
                       data = json.loads(body)
                   except ValueError:
-                      continue
+                      return plain, "", f"invalid JSON in {mod_url}", None
                   for variant in data.get("variants", []):
                       for f in variant.get("files", []):
                           if f.get("name") == fname and f.get("url"):
-                              return posixpath.normpath(f"{base_dir}/{f['url']}"), f"real file name from {name}-{version}.module: {f['url']}"
-              return plain, ""
+                              resolved = safe_module_path(base_dir, f["url"])
+                              if resolved is None:
+                                  return plain, "", f"unsafe .module redirect url rejected from {mod_url}: {f['url']!r}", None
+                              f_sha = f.get("sha256")
+                              if isinstance(f_sha, str) and f_sha:
+                                  f_sha = f_sha.lower()
+                              else:
+                                  f_sha = None
+                              note = f"real file name from {mod_name} ({repo}): {f['url']}"
+                              return resolved, note, None, f_sha
+              return plain, "", None, None
 
 
-          def audit_one(item):
+          def check_policy(root):
+              """Fail on verification bypass elements or disabled metadata verification."""
+              issues = []
+              cfg = root.find("g:configuration", NS)
+              if cfg is None:
+                  issues.append("missing <configuration> element")
+              else:
+                  vm = cfg.find("g:verify-metadata", NS)
+                  if vm is None or (vm.text or "").strip().lower() != "true":
+                      issues.append("<verify-metadata> must be true")
+                  for tag in ("trusted-artifacts", "trusted-keys", "ignored-keys"):
+                      el = cfg.find(f"g:{tag}", NS)
+                      if el is not None and len(list(el)):
+                          issues.append(f"disallowed bypass element <{tag}> has {len(list(el))} entries")
+              return issues
+
+
+          def fmt_row(comp, fname, gsha, status, method, source_urls, note, rnote):
+              full_note = f"{note}; {rnote}" if (note and rnote) else (note or rnote)
+              return (comp, fname, gsha, status, method, source_urls, full_note)
+
+
+          def audit(item, known_sha256):
               group, name, version, fname, gsha = item
               comp = f"{group}:{name}:{version}"
-              path, rnote = resolve_path(group, name, version, fname)
-              NOTES[item[:4]] = rnote
-              # Stage 1: a published SHA-256 file is compared directly.
+              path, rnote, rerr, mod_f_sha = resolve_path(group, name, version, fname, known_sha256)
+              if rerr:
+                  return fmt_row(comp, fname, gsha, "MISMATCH", "module-redirect-check", "", rerr, rnote)
+              if mod_f_sha and mod_f_sha != gsha:
+                  return fmt_row(comp, fname, gsha, "MISMATCH", "module-metadata-sha256", "",
+                                 f".module file sha256={mod_f_sha} != gradle={gsha}", rnote)
+              # Stage 1: compare against ALL published SHA-256 sidecars across all repositories.
               pub256, errors = [], []
               for repo, base in REPOS:
                   url = f"{base}/{path}.sha256"
@@ -203,12 +260,13 @@ jobs:
                   elif status not in (404, 410):
                       errors.append(f"{repo} .sha256: {status}")
               if pub256:
-                  good = [u for _, u, v in pub256 if v == gsha]
-                  if good:
-                      return (comp, fname, gsha, "matched_sha256", "published-sha256", ",".join(good), "")
-                  return (comp, fname, gsha, "MISMATCH", "published-sha256",
-                          ",".join(u for _, u, _ in pub256), "published=" + ",".join(v for _, _, v in pub256))
-              # Stage 2: only SHA-512 / SHA-1 files exist. Download the artifact independently and compare both.
+                  bad = [(r, u, v) for r, u, v in pub256 if v != gsha]
+                  all_urls = ",".join(u for _, u, _ in pub256)
+                  if bad:
+                      detail = "conflict/mismatch: " + ",".join(f"{r}={v}" for r, _, v in pub256)
+                      return fmt_row(comp, fname, gsha, "MISMATCH", "published-sha256", all_urls, detail, rnote)
+                  return fmt_row(comp, fname, gsha, "matched_sha256", "published-sha256", all_urls, "", rnote)
+              # Stage 2: only SHA-512 / SHA-1 sidecars exist. Check ALL repositories that publish them.
               found = []
               for algo in ("sha512", "sha1"):
                   for repo, base in REPOS:
@@ -221,45 +279,63 @@ jobs:
                   if found:
                       break
               if found:
-                  algo, repo, base, url, val = found[0]
-                  hashes, err = download_hashes(f"{base}/{path}")
-                  if hashes is None:
-                      return (comp, fname, gsha, "error", f"published-{algo}", url, "download failed: " + str(err))
-                  if hashes["sha256"] == gsha and hashes[algo] == val:
-                      return (comp, fname, gsha, "matched_indirect", f"published-{algo}+independent-download", f"{url} ; {base}/{path}", "")
-                  return (comp, fname, gsha, "MISMATCH", f"published-{algo}+independent-download", f"{url} ; {base}/{path}",
-                          f"download_sha256={hashes['sha256']} download_{algo}={hashes[algo]} published_{algo}={val}")
+                  distinct_vals = {(algo, val) for algo, _, _, _, val in found}
+                  if len(distinct_vals) > 1:
+                      detail = "conflicting sidecars across repos: " + ",".join(f"{r}({a})={v}" for a, r, _, _, v in found)
+                      all_urls = ",".join(u for _, _, _, u, _ in found)
+                      return fmt_row(comp, fname, gsha, "MISMATCH", "published-sidecar-conflict", all_urls, detail, rnote)
+                  mismatches, dl_errors, matched_urls = [], [], []
+                  for algo, repo, base, url, val in found:
+                      hashes, err = download_hashes(f"{base}/{path}")
+                      if hashes is None:
+                          dl_errors.append(f"{repo}: download failed: {err}")
+                          continue
+                      if hashes["sha256"] != gsha or hashes[algo] != val:
+                          mismatches.append(f"{repo}: download_sha256={hashes['sha256']} download_{algo}={hashes[algo]} published_{algo}={val}")
+                      else:
+                          matched_urls.append(f"{url} ; {base}/{path}")
+                  if mismatches:
+                      return fmt_row(comp, fname, gsha, "MISMATCH", f"published-{found[0][0]}+independent-download",
+                                     ",".join(u for _, _, _, u, _ in found), "; ".join(mismatches), rnote)
+                  if dl_errors:
+                      return fmt_row(comp, fname, gsha, "error", f"published-{found[0][0]}",
+                                     ",".join(u for _, _, _, u, _ in found), "; ".join(dl_errors), rnote)
+                  return fmt_row(comp, fname, gsha, "matched_indirect", f"published-{found[0][0]}+independent-download",
+                                 " | ".join(matched_urls), "", rnote)
               if errors:
-                  return (comp, fname, gsha, "error", "none", "", "; ".join(errors))
+                  return fmt_row(comp, fname, gsha, "error", "none", "", "; ".join(errors), rnote)
               where = [repo for repo, base in REPOS if http(f"{base}/{path}", "HEAD", False, 30)[0] == 200]
-              return (comp, fname, gsha, "not_published", "none", "", "artifact present at: " + (",".join(where) or "no repository found"))
-
-
-          def audit(item):
-              row = audit_one(item)
-              note = NOTES.get(item[:4], "")
-              if note:
-                  row = row[:6] + ((row[6] + "; " + note) if row[6] else note,)
-              return row
+              return fmt_row(comp, fname, gsha, "not_published", "none", "",
+                             "artifact present at: " + (",".join(where) or "no repository found"), rnote)
 
 
           def main():
               OUT.mkdir(parents=True, exist_ok=True)
               if not META.exists():
                   (OUT / "report.md").write_text("# Checksum audit\n\nNo verification-metadata.xml was generated, so nothing could be compared.\n")
-                  print("no metadata"); return 2
+                  print("no metadata")
+                  return 2
               root = ET.fromstring(META.read_bytes())
-              items, odd = [], 0
+              policy_issues = check_policy(root)
+              items, odd, known_sha256 = [], 0, {}
               for comp in root.findall(".//g:components/g:component", NS):
+                  g, n, v = comp.get("group"), comp.get("name"), comp.get("version")
                   for art in comp.findall("g:artifact", NS):
-                      sha = art.find("g:sha256", NS)
-                      if sha is None:
+                      an = art.get("name")
+                      shas = art.findall("g:sha256", NS)
+                      if not shas:
                           odd += 1
                           continue
-                      items.append((comp.get("group"), comp.get("name"), comp.get("version"), art.get("name"), sha.get("value").lower()))
-              print(f"artifacts to check: {len(items)} (without sha256: {odd})", flush=True)
+                      for sha in shas:
+                          val = (sha.get("value") or "").lower()
+                          if len(val) != 64 or not re.fullmatch(r"[0-9a-f]{64}", val):
+                              odd += 1
+                              continue
+                          known_sha256.setdefault((g, n, v, an), set()).add(val)
+                          items.append((g, n, v, an, val))
+              print(f"artifacts to check: {len(items)} (without valid sha256: {odd}; policy issues: {len(policy_issues)})", flush=True)
               with ThreadPoolExecutor(max_workers=12) as pool:
-                  rows = list(pool.map(audit, items))
+                  rows = list(pool.map(lambda it: audit(it, known_sha256), items))
               rows.sort()
               cols = ("component", "file", "gradle_sha256", "status", "method", "source_urls", "note")
               with open(OUT / "results.tsv", "w") as f:
@@ -276,19 +352,26 @@ jobs:
               lines = [
                   "# Checksum audit (T-CI-11)",
                   "",
-                  f"Artifacts checked: {len(rows)} (metadata entries without a sha256: {odd})",
-                  f"- matched, published SHA-256 equals Gradle's: {counts['matched_sha256']}",
-                  f"- matched indirectly (published SHA-512/SHA-1 equals an independent download whose SHA-256 equals Gradle's): {counts['matched_indirect']}",
+                  f"Artifacts checked: {len(rows)} (metadata entries without a valid sha256: {odd})",
+                  f"- policy issues (<verify-metadata>, <trusted-artifacts>, <trusted-keys>, <ignored-keys>): {len(policy_issues)}",
+                  f"- matched, published SHA-256 equals Gradle's (all publishing repos agree): {counts['matched_sha256']}",
+                  f"- matched indirectly (published SHA-512/SHA-1 agrees across all publishing repos and equals independent download whose SHA-256 equals Gradle's): {counts['matched_indirect']}",
                   f"- MISMATCH: {counts['MISMATCH']}",
                   f"- not published (no checksum file in any of the 3 repositories): {counts['not_published']}",
                   f"- error (network or unreadable file, not compared): {counts['error']}",
+              ]
+              if policy_issues:
+                  lines.append("")
+                  lines.append("Policy issues:")
+                  lines.extend(f"- {iss}" for iss in policy_issues)
+              lines.extend([
                   "",
                   "Repositories: Google Maven, Maven Central, Gradle Plugin Portal. Every row and its source URL is in results.tsv.",
                   "Limit: the checksum files come from the same hosts as the artifacts, so this catches corruption and a bad local download, not a compromised repository. PGP signatures are the stronger check.",
-              ]
+              ])
               (OUT / "report.md").write_text("\n".join(lines) + "\n")
               print("\n".join(lines))
-              return 1 if (counts["MISMATCH"] or counts["error"]) else 0
+              return 1 if (counts["MISMATCH"] or counts["error"] or counts["not_published"] or odd or policy_issues) else 0
 
 
           rc = main()
@@ -381,5 +464,5 @@ jobs:
           set -u
           bad=0
           [ "$(cat "$OUT/gradle-failed.txt" 2>/dev/null || echo 1)" = "0" ] || { echo "::error::A Gradle task failed; see tasks.tsv in the artifact."; bad=1; }
-          [ "$(cat "$OUT/compare-exit.txt" 2>/dev/null || echo 1)" = "0" ] || { echo "::error::Mismatch or error rows found; see mismatches.tsv and errors.tsv in the artifact."; bad=1; }
+          [ "$(cat "$OUT/compare-exit.txt" 2>/dev/null || echo 1)" = "0" ] || { echo "::error::Mismatch, error, not_published, missing-sha256, or policy issues found; see report.md in the artifact."; bad=1; }
           exit "$bad"
