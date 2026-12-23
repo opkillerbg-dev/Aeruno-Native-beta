@@ -1,0 +1,471 @@
+name: Checksum audit (T-CI-11, manual)
+# Read-only audit. It regenerates the dependency checksums in CI with Gradle and compares each one with the
+# checksum files published by Google Maven, Maven Central and the Gradle Plugin Portal.
+# It changes no repository file, edits no Gradle setting and uses no secrets. Manual start only. Results go into two build artifacts.
+on:
+  push:
+    branches: [agy/t-ci-11-empty-cache-run]
+    paths: [.github/workflows/checksum-audit.yml]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: checksum-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    name: Regenerate and compare checksums
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK platform used by CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then
+            yes | "$SM" --licenses > /dev/null || true
+            "$SM" "platforms;android-36"
+          fi
+      - name: Regenerate SHA-256 checksums with Gradle (written to the workspace only, never committed)
+        shell: bash
+        run: |
+          set -uo pipefail
+          export GRADLE_USER_HOME="$RUNNER_TEMP/aeruno-gradle-home"
+          OUT="$RUNNER_TEMP/checksum-audit"
+          mkdir -p "$OUT/gradle-log-tails" "$GRADLE_USER_HOME"
+          { echo "OUT=$OUT"; echo "GRADLE_USER_HOME=$GRADLE_USER_HOME"; } >> "$GITHUB_ENV"
+          : > "$OUT/tasks.tsv"
+          echo 0 > "$OUT/gradle-failed.txt"
+          # Always regenerate from scratch so stale entries or bypasses in an existing XML are never kept.
+          rm -f gradle/verification-metadata.xml
+
+          run_gradle() {
+            label="$1"
+            shift
+            echo "Running $label"
+            if ./gradlew --no-daemon --console=plain --stacktrace --write-verification-metadata sha256 "$@" > "$OUT/$label.log" 2>&1; then
+              printf '%s\tPASS\n' "$label" >> "$OUT/tasks.tsv"
+            else
+              rc=$?
+              printf '%s\tFAIL(%s)\n' "$label" "$rc" >> "$OUT/tasks.tsv"
+              tail -n 45 "$OUT/$label.log" || true
+              echo 1 > "$OUT/gradle-failed.txt"
+            fi
+            tail -n 200 "$OUT/$label.log" > "$OUT/gradle-log-tails/$label.txt" || true
+            rm -f "$OUT/$label.log"
+          }
+
+          run_gradle root-help help
+          run_gradle root-build-environment buildEnvironment
+          run_gradle app-build-environment :app:buildEnvironment
+          run_gradle domain-build-environment :domain:buildEnvironment
+          run_gradle writer-build-environment :spikewriter:buildEnvironment
+          run_gradle app-debug-runtime-report :app:dependencies --configuration debugRuntimeClasspath
+          run_gradle app-debug-compile-report :app:dependencies --configuration debugCompileClasspath
+          run_gradle app-release-runtime-report :app:dependencies --configuration releaseRuntimeClasspath
+          run_gradle app-release-compile-report :app:dependencies --configuration releaseCompileClasspath
+          run_gradle app-spike-runtime-report :app:dependencies --configuration spikeRuntimeClasspath
+          run_gradle app-spike-compile-report :app:dependencies --configuration spikeCompileClasspath
+          run_gradle writer-debug-runtime-report :spikewriter:dependencies --configuration debugRuntimeClasspath
+          run_gradle writer-debug-compile-report :spikewriter:dependencies --configuration debugCompileClasspath
+          run_gradle domain-test-runtime-report :domain:dependencies --configuration testRuntimeClasspath
+          run_gradle domain-test-compile-report :domain:dependencies --configuration testCompileClasspath
+          run_gradle unit-tests :app:testDebugUnitTest :domain:test
+          run_gradle apk-variants :app:assembleDebug :app:assembleSpike :app:assembleRelease :spikewriter:assembleDebug
+
+          if [ -s gradle/verification-metadata.xml ]; then
+            # Freeze one copy. The next step checks this copy, and this same copy is uploaded.
+            mkdir -p "$OUT/candidate"
+            cp gradle/verification-metadata.xml "$OUT/candidate/verification-metadata.xml"
+            (cd "$OUT/candidate" && sha256sum verification-metadata.xml > verification-metadata.xml.sha256)
+          else
+            echo "Gradle did not write gradle/verification-metadata.xml" > "$OUT/no-metadata.txt"
+            echo 1 > "$OUT/gradle-failed.txt"
+          fi
+      - name: Compare every checksum with Google Maven, Maven Central and the Gradle Plugin Portal
+        shell: bash
+        env:
+          META: ${{ runner.temp }}/checksum-audit/candidate/verification-metadata.xml
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, posixpath, re, sys, time, urllib.error, urllib.request
+          import xml.etree.ElementTree as ET
+          from collections import Counter
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+
+          OUT = Path(os.environ["OUT"])
+          META = Path(os.environ.get("META", "gradle/verification-metadata.xml"))
+          REPOS = [
+              ("google-maven", "https://dl.google.com/dl/android/maven2"),
+              ("maven-central", "https://repo.maven.apache.org/maven2"),
+              ("gradle-plugin-portal", "https://plugins.gradle.org/m2"),
+          ]
+          NS = {"g": "https://schema.gradle.org/dependency-verification"}
+          HEXLEN = {"sha256": 64, "sha512": 128, "sha1": 40}
+          UA = {"User-Agent": "aeruno-native-checksum-audit/1 (GitHub Actions, read-only)"}
+
+
+          def http(url, method="GET", want_body=True, timeout=60):
+              """Return (status, bytes). status is an int, or a short text if the network failed."""
+              last = "no attempt"
+              for wait in (0, 2, 5, 10):
+                  if wait:
+                      time.sleep(wait)
+                  try:
+                      req = urllib.request.Request(url, headers=UA, method=method)
+                      with urllib.request.urlopen(req, timeout=timeout) as r:
+                          return r.status, (r.read() if want_body else b"")
+                  except urllib.error.HTTPError as e:
+                      if e.code in (404, 410):
+                          return e.code, b""
+                      last = f"HTTP {e.code}"
+                      if e.code not in (429, 500, 502, 503, 504):
+                          return e.code, b""
+                  except Exception as e:  # network trouble: retry
+                      last = type(e).__name__
+              return last, b""
+
+
+          def sidecar(url, algo):
+              status, body = http(url, timeout=30)
+              if status != 200:
+                  return status, None
+              m = re.match(rb"\s*([0-9a-fA-F]+)", body)
+              if not m or len(m.group(1)) != HEXLEN[algo]:
+                  return "unreadable", None
+              return 200, m.group(1).decode().lower()
+
+
+          def download_hashes(url):
+              hs = {a: getattr(hashlib, a)() for a in HEXLEN}
+              last = "no attempt"
+              for wait in (0, 3, 8):
+                  if wait:
+                      time.sleep(wait)
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+                          while True:
+                              chunk = r.read(1 << 20)
+                              if not chunk:
+                                  break
+                              for h in hs.values():
+                                  h.update(chunk)
+                      return {a: h.hexdigest() for a, h in hs.items()}, None
+                  except Exception as e:
+                      last = type(e).__name__
+                      hs = {a: getattr(hashlib, a)() for a in HEXLEN}
+              return None, last
+
+
+          def safe_module_path(base_dir, rel_url):
+              """Return normalized path inside base_dir, or None if rel_url is absolute or escapes base_dir."""
+              if not isinstance(rel_url, str) or not rel_url or "\x00" in rel_url or "\\" in rel_url:
+                  return None
+              if rel_url.startswith("/") or rel_url.startswith("//") or "://" in rel_url:
+                  return None
+              if ".." in rel_url.split("/"):
+                  return None
+              norm = posixpath.normpath(f"{base_dir}/{rel_url}")
+              if not norm.startswith(f"{base_dir}/"):
+                  return None
+              return norm
+
+
+          def resolve_path(group, name, version, fname, known_sha256):
+              """Gradle may list a file by a logical name (for example animation.aar).
+
+              Returns (path, note, error, expected_mod_sha256).
+              The .module file itself is verified against known_sha256 when present, and
+              relative file URLs that contain '..' or escape base_dir are rejected.
+              """
+              base_dir = f"{group.replace('.', '/')}/{name}/{version}"
+              plain = f"{base_dir}/{fname}"
+              if fname.startswith(f"{name}-{version}"):
+                  return plain, "", None, None
+              mod_name = f"{name}-{version}.module"
+              expected_mod = known_sha256.get((group, name, version, mod_name), set())
+              for repo, base in REPOS:
+                  mod_url = f"{base}/{base_dir}/{mod_name}"
+                  status, body = http(mod_url, timeout=30)
+                  if status != 200:
+                      continue
+                  actual_mod_sha = hashlib.sha256(body).hexdigest()
+                  if expected_mod and actual_mod_sha not in expected_mod:
+                      return plain, "", f".module sha256 mismatch at {repo}: got {actual_mod_sha}, expected {sorted(expected_mod)}", None
+                  try:
+                      data = json.loads(body)
+                  except ValueError:
+                      return plain, "", f"invalid JSON in {mod_url}", None
+                  for variant in data.get("variants", []):
+                      for f in variant.get("files", []):
+                          if f.get("name") == fname and f.get("url"):
+                              resolved = safe_module_path(base_dir, f["url"])
+                              if resolved is None:
+                                  return plain, "", f"unsafe .module redirect url rejected from {mod_url}: {f['url']!r}", None
+                              f_sha = f.get("sha256")
+                              if isinstance(f_sha, str) and f_sha:
+                                  f_sha = f_sha.lower()
+                              else:
+                                  f_sha = None
+                              note = f"real file name from {mod_name} ({repo}): {f['url']}"
+                              return resolved, note, None, f_sha
+              return plain, "", None, None
+
+
+          def check_policy(root):
+              """Fail on verification bypass elements or disabled metadata verification."""
+              issues = []
+              cfg = root.find("g:configuration", NS)
+              if cfg is None:
+                  issues.append("missing <configuration> element")
+              else:
+                  vm = cfg.find("g:verify-metadata", NS)
+                  if vm is None or (vm.text or "").strip().lower() != "true":
+                      issues.append("<verify-metadata> must be true")
+                  for tag in ("trusted-artifacts", "trusted-keys", "ignored-keys"):
+                      el = cfg.find(f"g:{tag}", NS)
+                      if el is not None and len(list(el)):
+                          issues.append(f"disallowed bypass element <{tag}> has {len(list(el))} entries")
+              return issues
+
+
+          def fmt_row(comp, fname, gsha, status, method, source_urls, note, rnote):
+              full_note = f"{note}; {rnote}" if (note and rnote) else (note or rnote)
+              return (comp, fname, gsha, status, method, source_urls, full_note)
+
+
+          def audit(item, known_sha256):
+              group, name, version, fname, gsha = item
+              comp = f"{group}:{name}:{version}"
+              path, rnote, rerr, mod_f_sha = resolve_path(group, name, version, fname, known_sha256)
+              if rerr:
+                  return fmt_row(comp, fname, gsha, "MISMATCH", "module-redirect-check", "", rerr, rnote)
+              if mod_f_sha and mod_f_sha != gsha:
+                  return fmt_row(comp, fname, gsha, "MISMATCH", "module-metadata-sha256", "",
+                                 f".module file sha256={mod_f_sha} != gradle={gsha}", rnote)
+              # Stage 1: compare against ALL published SHA-256 sidecars across all repositories.
+              pub256, errors = [], []
+              for repo, base in REPOS:
+                  url = f"{base}/{path}.sha256"
+                  status, val = sidecar(url, "sha256")
+                  if val:
+                      pub256.append((repo, url, val))
+                  elif status not in (404, 410):
+                      errors.append(f"{repo} .sha256: {status}")
+              if pub256:
+                  bad = [(r, u, v) for r, u, v in pub256 if v != gsha]
+                  all_urls = ",".join(u for _, u, _ in pub256)
+                  if bad:
+                      detail = "conflict/mismatch: " + ",".join(f"{r}={v}" for r, _, v in pub256)
+                      return fmt_row(comp, fname, gsha, "MISMATCH", "published-sha256", all_urls, detail, rnote)
+                  return fmt_row(comp, fname, gsha, "matched_sha256", "published-sha256", all_urls, "", rnote)
+              # Stage 2: only SHA-512 / SHA-1 sidecars exist. Check ALL repositories that publish them.
+              found = []
+              for algo in ("sha512", "sha1"):
+                  for repo, base in REPOS:
+                      url = f"{base}/{path}.{algo}"
+                      status, val = sidecar(url, algo)
+                      if val:
+                          found.append((algo, repo, base, url, val))
+                      elif status not in (404, 410):
+                          errors.append(f"{repo} .{algo}: {status}")
+                  if found:
+                      break
+              if found:
+                  distinct_vals = {(algo, val) for algo, _, _, _, val in found}
+                  if len(distinct_vals) > 1:
+                      detail = "conflicting sidecars across repos: " + ",".join(f"{r}({a})={v}" for a, r, _, _, v in found)
+                      all_urls = ",".join(u for _, _, _, u, _ in found)
+                      return fmt_row(comp, fname, gsha, "MISMATCH", "published-sidecar-conflict", all_urls, detail, rnote)
+                  mismatches, dl_errors, matched_urls = [], [], []
+                  for algo, repo, base, url, val in found:
+                      hashes, err = download_hashes(f"{base}/{path}")
+                      if hashes is None:
+                          dl_errors.append(f"{repo}: download failed: {err}")
+                          continue
+                      if hashes["sha256"] != gsha or hashes[algo] != val:
+                          mismatches.append(f"{repo}: download_sha256={hashes['sha256']} download_{algo}={hashes[algo]} published_{algo}={val}")
+                      else:
+                          matched_urls.append(f"{url} ; {base}/{path}")
+                  if mismatches:
+                      return fmt_row(comp, fname, gsha, "MISMATCH", f"published-{found[0][0]}+independent-download",
+                                     ",".join(u for _, _, _, u, _ in found), "; ".join(mismatches), rnote)
+                  if dl_errors:
+                      return fmt_row(comp, fname, gsha, "error", f"published-{found[0][0]}",
+                                     ",".join(u for _, _, _, u, _ in found), "; ".join(dl_errors), rnote)
+                  return fmt_row(comp, fname, gsha, "matched_indirect", f"published-{found[0][0]}+independent-download",
+                                 " | ".join(matched_urls), "", rnote)
+              if errors:
+                  return fmt_row(comp, fname, gsha, "error", "none", "", "; ".join(errors), rnote)
+              where = [repo for repo, base in REPOS if http(f"{base}/{path}", "HEAD", False, 30)[0] == 200]
+              return fmt_row(comp, fname, gsha, "not_published", "none", "",
+                             "artifact present at: " + (",".join(where) or "no repository found"), rnote)
+
+
+          def main():
+              OUT.mkdir(parents=True, exist_ok=True)
+              if not META.exists():
+                  (OUT / "report.md").write_text("# Checksum audit\n\nNo verification-metadata.xml was generated, so nothing could be compared.\n")
+                  print("no metadata")
+                  return 2
+              root = ET.fromstring(META.read_bytes())
+              policy_issues = check_policy(root)
+              items, odd, known_sha256 = [], 0, {}
+              for comp in root.findall(".//g:components/g:component", NS):
+                  g, n, v = comp.get("group"), comp.get("name"), comp.get("version")
+                  for art in comp.findall("g:artifact", NS):
+                      an = art.get("name")
+                      shas = art.findall("g:sha256", NS)
+                      if not shas:
+                          odd += 1
+                          continue
+                      for sha in shas:
+                          val = (sha.get("value") or "").lower()
+                          if len(val) != 64 or not re.fullmatch(r"[0-9a-f]{64}", val):
+                              odd += 1
+                              continue
+                          known_sha256.setdefault((g, n, v, an), set()).add(val)
+                          items.append((g, n, v, an, val))
+              print(f"artifacts to check: {len(items)} (without valid sha256: {odd}; policy issues: {len(policy_issues)})", flush=True)
+              with ThreadPoolExecutor(max_workers=12) as pool:
+                  rows = list(pool.map(lambda it: audit(it, known_sha256), items))
+              rows.sort()
+              cols = ("component", "file", "gradle_sha256", "status", "method", "source_urls", "note")
+              with open(OUT / "results.tsv", "w") as f:
+                  f.write("\t".join(cols) + "\n")
+                  for r in rows:
+                      f.write("\t".join(r) + "\n")
+              for status, fname in (("MISMATCH", "mismatches.tsv"), ("not_published", "not-published.tsv"), ("error", "errors.tsv")):
+                  with open(OUT / fname, "w") as f:
+                      f.write("\t".join(cols) + "\n")
+                      for r in rows:
+                          if r[3] == status:
+                              f.write("\t".join(r) + "\n")
+              counts = Counter(r[3] for r in rows)
+              lines = [
+                  "# Checksum audit (T-CI-11)",
+                  "",
+                  f"Artifacts checked: {len(rows)} (metadata entries without a valid sha256: {odd})",
+                  f"- policy issues (<verify-metadata>, <trusted-artifacts>, <trusted-keys>, <ignored-keys>): {len(policy_issues)}",
+                  f"- matched, published SHA-256 equals Gradle's (all publishing repos agree): {counts['matched_sha256']}",
+                  f"- matched indirectly (published SHA-512/SHA-1 agrees across all publishing repos and equals independent download whose SHA-256 equals Gradle's): {counts['matched_indirect']}",
+                  f"- MISMATCH: {counts['MISMATCH']}",
+                  f"- not published (no checksum file in any of the 3 repositories): {counts['not_published']}",
+                  f"- error (network or unreadable file, not compared): {counts['error']}",
+              ]
+              if policy_issues:
+                  lines.append("")
+                  lines.append("Policy issues:")
+                  lines.extend(f"- {iss}" for iss in policy_issues)
+              lines.extend([
+                  "",
+                  "Repositories: Google Maven, Maven Central, Gradle Plugin Portal. Every row and its source URL is in results.tsv.",
+                  "Limit: the checksum files come from the same hosts as the artifacts, so this catches corruption and a bad local download, not a compromised repository. PGP signatures are the stronger check.",
+              ])
+              (OUT / "report.md").write_text("\n".join(lines) + "\n")
+              print("\n".join(lines))
+              return 1 if (counts["MISMATCH"] or counts["error"] or counts["not_published"] or odd or policy_issues) else 0
+
+
+          rc = main()
+          (OUT / "compare-exit.txt").write_text(str(rc))
+          sys.exit(0)
+          PY
+      - name: dependencyInsight and buildEnvironment reports
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p "$OUT/insight"
+          : > "$OUT/insight-status.tsv"
+          for cfg in releaseRuntimeClasspath debugRuntimeClasspath spikeRuntimeClasspath; do
+            for dep in haze org.jetbrains.compose org.jetbrains.androidx org.tensorflow androidx.health.connect material3; do
+              if ./gradlew --console=plain :app:dependencyInsight --dependency "$dep" --configuration "$cfg" > "$OUT/insight/${cfg}__${dep}.txt" 2>&1; then
+                printf '%s\t%s\tPASS\n' "$cfg" "$dep" >> "$OUT/insight-status.tsv"
+              else
+                printf '%s\t%s\tFAIL\n' "$cfg" "$dep" >> "$OUT/insight-status.tsv"
+              fi
+            done
+          done
+          ./gradlew --console=plain buildEnvironment > "$OUT/buildEnvironment-root.txt" 2>&1 || true
+          ./gradlew --console=plain :app:buildEnvironment > "$OUT/buildEnvironment-app.txt" 2>&1 || true
+          ./gradlew --console=plain :domain:buildEnvironment > "$OUT/buildEnvironment-domain.txt" 2>&1 || true
+          ./gradlew --console=plain :spikewriter:buildEnvironment > "$OUT/buildEnvironment-spikewriter.txt" 2>&1 || true
+          ./gradlew --stop || true
+      - name: Print highlights in the log
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          echo "== Gradle tasks (checksum regeneration)"
+          cat "$OUT/tasks.tsv" 2>/dev/null || true
+          echo "== Mismatches (component, file, note)"
+          if [ -f "$OUT/mismatches.tsv" ]; then cut -f1,2,7 "$OUT/mismatches.tsv" | tail -n +2; fi
+          echo "== Errors (component, file, note)"
+          if [ -f "$OUT/errors.tsv" ]; then cut -f1,2,7 "$OUT/errors.tsv" | tail -n +2; fi
+          echo "== Not published (component, file, note)"
+          if [ -f "$OUT/not-published.tsv" ]; then cut -f1,2,7 "$OUT/not-published.tsv" | tail -n +2; fi
+          echo "== dependencyInsight status"
+          cat "$OUT/insight-status.tsv" 2>/dev/null || true
+          for f in "$OUT"/insight/*.txt; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")"
+            head -n 14 "$f"
+          done
+          {
+            echo
+            echo "### Not published (no checksum file in any repository)"
+            if [ -f "$OUT/not-published.tsv" ]; then cut -f1,2,7 "$OUT/not-published.tsv" | tail -n +2 | sed 's/^/- /'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Write the job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            if [ -f "$OUT/report.md" ]; then cat "$OUT/report.md"; else echo "No report was produced."; fi
+            echo
+            echo "### Gradle tasks (checksum regeneration)"
+            if [ -f "$OUT/tasks.tsv" ]; then sed 's/^/- /' "$OUT/tasks.tsv"; fi
+            echo
+            echo "### dependencyInsight runs"
+            if [ -f "$OUT/insight-status.tsv" ]; then sed 's/^/- /' "$OUT/insight-status.tsv"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Confirm the checked XML did not change before upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUT/candidate"
+          sha256sum -c verification-metadata.xml.sha256
+          { echo; echo "Candidate XML SHA-256: $(cut -d' ' -f1 verification-metadata.xml.sha256)"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: verification-metadata-candidate
+          path: ${{ runner.temp }}/checksum-audit/candidate
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: checksum-audit-report
+          path: ${{ runner.temp }}/checksum-audit
+          retention-days: 30
+          if-no-files-found: error
+      - name: Fail the job if anything did not match or Gradle failed
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          bad=0
+          [ "$(cat "$OUT/gradle-failed.txt" 2>/dev/null || echo 1)" = "0" ] || { echo "::error::A Gradle task failed; see tasks.tsv in the artifact."; bad=1; }
+          [ "$(cat "$OUT/compare-exit.txt" 2>/dev/null || echo 1)" = "0" ] || { echo "::error::Mismatch, error, not_published, missing-sha256, or policy issues found; see report.md in the artifact."; bad=1; }
+          exit "$bad"
