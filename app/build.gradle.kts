@@ -18,6 +18,8 @@ android {
         // CI passes the run number so every build has a higher versionCode.
         versionCode = (findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
         versionName = "0.1.0-n03"
+        // SG-PRE-03 / IDN-09: AT_ALLOWED stays false outside release builds.
+        buildConfigField("boolean", "AT_ALLOWED", "false")
     }
 
     compileOptions {
@@ -27,19 +29,26 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     buildTypes {
+        getByName("debug") {
+            buildConfigField("boolean", "AT_ALLOWED", "false")
+        }
         create("spike") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".spike"
             versionNameSuffix = "-spike"
             isDebuggable = true
+            buildConfigField("boolean", "AT_ALLOWED", "false")
         }
         getByName("release") {
             // Temporary validation identity only. OD-01 and production signing remain OPEN.
+            // IDN-09: AT_ALLOWED is true only in release; IdentityGuard (P4.8) will also require a matching production cert.
             applicationIdSuffix = ".releaseplaceholder"
             versionNameSuffix = "-release-placeholder"
             isMinifyEnabled = false
+            buildConfigField("boolean", "AT_ALLOWED", "true")
         }
     }
     // Release remains unsigned. No production identity or signing key is configured.
