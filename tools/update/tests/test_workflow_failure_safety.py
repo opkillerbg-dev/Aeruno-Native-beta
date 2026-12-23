@@ -37,6 +37,7 @@ class PreflightFailureReportingTests(unittest.TestCase):
                 "GITHUB_SHA": "a" * 40,
                 "GITHUB_RUN_ID": "987654321",
                 "GITHUB_REF_NAME": "main",
+                "AERUNO_PREFLIGHT_BASE_SHA": "a" * 40,
             })
             result = subprocess.run(
                 [
@@ -81,6 +82,7 @@ class PreflightFailureReportingTests(unittest.TestCase):
                 "GITHUB_SHA": "a" * 40,
                 "GITHUB_RUN_ID": "987654321",
                 "GITHUB_REF_NAME": "main",
+                "AERUNO_PREFLIGHT_BASE_SHA": "a" * 40,
             })
 
             preflight = subprocess.run(

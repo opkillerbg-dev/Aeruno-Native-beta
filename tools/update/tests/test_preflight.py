@@ -184,7 +184,11 @@ class PreflightTests(unittest.TestCase):
 
 
     def test_rejects_gradle_wrapper_scripts_and_ci_run_tools(self):
-        for path in ("gradlew", "GRADLEW", "gradlew.bat", "tools/plan/generate_counts.py",
+        for path in ("gradlew", "GRADLEW", "gradlew.bat",
+                     "gradle/wrapper/gradle-wrapper.jar",
+                     "gradle/wrapper/gradle-wrapper.properties",
+                     "GRADLE/WRAPPER/gradle-wrapper.jar",
+                     "tools/plan/generate_counts.py",
                      "tools/census/legacy_census.mjs"):
             with self.subTest(path=path):
                 self.reject([(path, b"x")], "protected path")

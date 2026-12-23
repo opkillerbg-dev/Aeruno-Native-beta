@@ -242,12 +242,7 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
         manifest_path = self.zone1 / "build-affecting-manifest.json"
         report_path = self.zone1 / "build-affecting-report.md"
         candidate_path = self.zone1 / "build-affecting-candidate"
-        env = os.environ.copy()
-        env.update({
-            "GITHUB_SHA": SOURCE_SHA,
-            "GITHUB_RUN_ID": RUN_ID,
-            "GITHUB_REF_NAME": "main",
-        })
+        env = pipeline_env()
         result = subprocess.run(
             [
                 sys.executable, str(PREFLIGHT),
@@ -315,12 +310,7 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
         manifest_path = self.zone1 / "protected-manifest.json"
         report_path = self.zone1 / "protected-report.md"
 
-        env = os.environ.copy()
-        env.update({
-            "GITHUB_SHA": SOURCE_SHA,
-            "GITHUB_RUN_ID": RUN_ID,
-            "GITHUB_REF_NAME": "main",
-        })
+        env = pipeline_env()
         preflight = subprocess.run(
             [
                 sys.executable, str(PREFLIGHT),
@@ -376,12 +366,7 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
 
         manifest_path = self.zone1 / "build-tree-deletion-manifest.json"
         report_path = self.zone1 / "build-tree-deletion-report.md"
-        env = os.environ.copy()
-        env.update({
-            "GITHUB_SHA": SOURCE_SHA,
-            "GITHUB_RUN_ID": RUN_ID,
-            "GITHUB_REF_NAME": "main",
-        })
+        env = pipeline_env()
         preflight = subprocess.run(
             [
                 sys.executable, str(PREFLIGHT),
@@ -480,12 +465,7 @@ class PipelineHandoffIntegrationTests(unittest.TestCase):
             zf.writestr("DELETE.txt", rel_path + "\n")
         manifest_path = self.zone1 / "ordinary-deletion-manifest.json"
         report_path = self.zone1 / "ordinary-deletion-report.md"
-        env = os.environ.copy()
-        env.update({
-            "GITHUB_SHA": SOURCE_SHA,
-            "GITHUB_RUN_ID": RUN_ID,
-            "GITHUB_REF_NAME": "main",
-        })
+        env = pipeline_env()
         preflight = subprocess.run(
             [
                 sys.executable, str(PREFLIGHT),
