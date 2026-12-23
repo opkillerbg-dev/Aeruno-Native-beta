@@ -21,8 +21,8 @@ def apply(zip_path: Path, manifest_path: Path, repo_root: Path, expected_branch:
     for key in ("zip_sha256", "files", "deletions", "file_count", "expanded_bytes", "build_affecting", "deletion_needs_build"):
         if manifest.get(key) != fresh.get(key):
             raise Reject(f"preflight manifest mismatch for {key}")
-    if fresh["deletion_needs_build"] and fresh.get("build_status") != "green":
-        raise Reject("deletions under app/, domain/ or gradle/ require a green candidate build")
+    if fresh["deletion_needs_build"] and manifest.get("build_status") != "green":
+        raise Reject("deletions under app/, domain/, gradle/ or spikewriter/ require a green candidate build")
     if fresh["build_affecting"] and manifest.get("build_status") != "green":
         raise Reject("BUILD-AFFECTING update lacks successful preflight build evidence")
     # Validate every deletion target before the first write; the working tree stays untouched on validation failure.
@@ -48,6 +48,8 @@ def apply(zip_path: Path, manifest_path: Path, repo_root: Path, expected_branch:
                         digest.update(chunk); size += len(chunk); dst.write(chunk)
                 if size != row["size"] or digest.hexdigest() != row["sha256"]:
                     raise Reject(f"file changed after preflight: {row['path']}")
+                # mkstemp creates 0600. Keep the existing mode so executable files stay executable.
+                os.chmod(tmp, stat.S_IMODE(target.stat().st_mode) if target.exists() else 0o644)
                 os.replace(tmp, target)
             finally:
                 tmp.unlink(missing_ok=True)
@@ -67,7 +69,7 @@ def main() -> int:
     args=ap.parse_args()
     try:
         paths=apply(Path(args.zip),Path(args.manifest),Path(args.repo_root),args.expected_branch)
-        Path(args.output).write_text("Applied by bytes only; no ZIP content executed.\\n"+"\\n".join(paths)+"\\n",encoding="utf-8")
+        Path(args.output).write_text("Applied by bytes only; no ZIP content executed.\n"+"\n".join(paths)+"\n",encoding="utf-8")
         print(f"APPLIED {len(paths)} validated paths")
         return 0
     except Exception as e:

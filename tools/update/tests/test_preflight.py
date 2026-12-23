@@ -160,4 +160,60 @@ class PreflightTests(unittest.TestCase):
             if old is None: os.environ.pop("GITHUB_REF_NAME", None)
             else: os.environ["GITHUB_REF_NAME"] = old
 
+
+    def test_t_ci_10_add_change_and_delete_matrix_rejects_every_protected_root(self):
+        protected_paths = [
+            ("AERUNO_HANDOFF/LEGACY-REFERENCE/probe.txt",
+             "AERUNO_HANDOFF/legacy-reference/probe.txt"),
+            ("TOOLS/UPDATE/probe.py", "tools/update/probe.py"),
+            (".GITHUB/workflows/probe.yml", ".github/workflows/probe.yml"),
+        ]
+        for operation in ("add", "change", "delete"):
+            for add_path, change_path in protected_paths:
+                with self.subTest(operation=operation, path=change_path):
+                    if operation == "change":
+                        target = self.root / change_path
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_text("original protected content", encoding="utf-8")
+                        entries = [(change_path, b"must not overwrite protected content")]
+                    elif operation == "add":
+                        entries = [(add_path, b"must be rejected")]
+                    else:
+                        entries = [("DELETE.txt", (add_path + "\n").encode("utf-8"))]
+                    self.reject(entries, "protected path")
+
+
+    def test_rejects_gradle_wrapper_scripts_and_ci_run_tools(self):
+        for path in ("gradlew", "GRADLEW", "gradlew.bat",
+                     "gradle/wrapper/gradle-wrapper.jar",
+                     "gradle/wrapper/gradle-wrapper.properties",
+                     "GRADLE/WRAPPER/gradle-wrapper.jar",
+                     "tools/plan/generate_counts.py",
+                     "tools/census/legacy_census.mjs"):
+            with self.subTest(path=path):
+                self.reject([(path, b"x")], "protected path")
+                self.reject([("DELETE.txt", (path + "\n").encode("utf-8"))], "protected path")
+
+    def test_apply_keeps_existing_file_mode(self):
+        script = self.root / "run.sh"
+        script.write_text("old", encoding="utf-8")
+        script.chmod(0o755)
+        self.make_zip([("run.sh", b"new"), ("added.txt", b"x")])
+        manifest = self.with_workflow_metadata(preflight.inspect_zip(self.zip_path, self.root))
+        mp = Path(self.tmp.name) / "manifest.json"
+        mp.write_text(json.dumps(manifest), encoding="utf-8")
+        self.apply_on_main(self.zip_path, mp, self.root)
+        self.assertEqual(stat.S_IMODE(script.stat().st_mode), 0o755)
+        self.assertEqual(stat.S_IMODE((self.root / "added.txt").stat().st_mode), 0o644)
+
+    def test_spikewriter_only_change_needs_candidate_build(self):
+        self.make_zip([("spikewriter/src/main/Probe.kt", b"x")])
+        manifest = preflight.inspect_zip(self.zip_path, self.root)
+        self.assertTrue(manifest["build_affecting"])
+        self.assertEqual(manifest["build_status"], "pending")
+
+    def test_rejects_update_zip_as_a_payload_or_directory(self):
+        self.reject([("update.zip", b"replacement control archive")], "reserved workflow input")
+        self.reject([("update.zip/child.txt", b"control path collision")], "reserved workflow input")
+
 if __name__ == "__main__": unittest.main(verbosity=2)

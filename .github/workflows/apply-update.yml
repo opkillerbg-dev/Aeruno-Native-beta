@@ -10,6 +10,7 @@ permissions: {}
 concurrency:
   group: apply-update-main
   cancel-in-progress: false
+  queue: max
 
 jobs:
   preflight:
@@ -32,15 +33,33 @@ jobs:
           java-version: '17'
       - name: Set up verified Gradle wrapper
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-      - name: Validate ZIP and stage disposable candidate
-        id: validate
+      - name: Fetch latest main baseline for candidate testing
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/update-preflight"
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --no-tags --unshallow origin +refs/heads/main:refs/remotes/origin/main
+          else
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          fi
+          BASE_SHA="$(git rev-parse refs/remotes/origin/main)"
+          git merge-base --is-ancestor "$GITHUB_SHA" "$BASE_SHA" || {
+            echo "::error::The triggering upload commit is not an ancestor of current main."
+            exit 1
+          }
+          echo "AERUNO_PREFLIGHT_BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
+          git worktree add --detach "$RUNNER_TEMP/update-preflight/base" "$BASE_SHA"
+          echo "Candidate tests will run against main at $BASE_SHA; the ZIP comes from event commit $GITHUB_SHA."
+
+      - name: Validate event ZIP and stage disposable candidate
+        id: validate
+        shell: bash
+        run: |
+          set -euo pipefail
           python tools/update/preflight.py \
-            --zip update.zip \
-            --repo-root . \
+            --zip "$GITHUB_WORKSPACE/update.zip" \
+            --repo-root "$RUNNER_TEMP/update-preflight/base" \
             --manifest "$RUNNER_TEMP/update-preflight/manifest.json" \
             --report "$RUNNER_TEMP/update-preflight/preflight-report.md" \
             --overlay-dir "$RUNNER_TEMP/update-preflight/candidate"
@@ -78,6 +97,9 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace assembleDebug
       - name: Mark preflight build green
         run: python tools/update/preflight.py --manifest "$RUNNER_TEMP/update-preflight/manifest.json" --mark-build-green
+      - name: Record preflight failure for artifact
+        if: failure()
+        run: python tools/update/record_preflight_failure.py --report "$RUNNER_TEMP/update-preflight/preflight-report.md"
       - name: Stage preflight artifacts
         if: always()
         shell: bash
@@ -116,28 +138,22 @@ jobs:
         with:
           name: update-preflight-${{ github.run_id }}
           path: ${{ runner.temp }}/update-preflight
-      - name: Apply only manifest-approved bytes
+      - name: Configure authenticated Git push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh auth setup-git
+      - name: Apply event ZIP to latest safe main with bounded retry
         env:
           GITHUB_REF_NAME: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python tools/update/apply.py \
+          python tools/update/publish.py \
+            --source-repo "$GITHUB_WORKSPACE" \
             --zip "$RUNNER_TEMP/update-preflight/update.zip" \
             --manifest "$RUNNER_TEMP/update-preflight/manifest.json" \
-            --repo-root . \
-            --expected-branch main
-          git rm -q update.zip
-          git add -A
-          if git diff --cached --quiet; then
-            echo "::error::No staged repository changes after validated apply."
-            exit 1
-          fi
-          N=$(git diff --cached --name-only | wc -l)
-          git -c user.name="update-bot" -c user.email="actions@users.noreply.github.com" \
-            commit -m "Apply validated update ZIP ($N paths) [skip ci]"
-          gh auth setup-git
-          git push origin HEAD:main
+            --worktree "$RUNNER_TEMP/update-apply/main" \
+            --max-push-attempts 5
       - name: Dispatch Zone 3 debug build
         env:
           GH_TOKEN: ${{ github.token }}
